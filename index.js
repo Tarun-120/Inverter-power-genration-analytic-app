@@ -1,3 +1,5 @@
+import "react-native-gesture-handler";
+console.log("index.js: Entry point reached!");
 import { registerRootComponent } from 'expo';
 
 import App from './App';
