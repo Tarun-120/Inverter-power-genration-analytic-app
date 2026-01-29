@@ -103,7 +103,7 @@ export default function Login({ navigation }) {
         className="flex-1"
       >
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1 }}
+          contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
           className="px-6 py-8"
         >
           <Animated.View

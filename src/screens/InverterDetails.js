@@ -109,10 +109,12 @@ export default function InverterDetails({ navigation, route }) {
             if (!refreshing && generationData.length === 0) setLoading(true);
 
             const today = new Date().toISOString().split("T")[0];
-            const response = await getData(`/inverter/inverter-data/?date=${today}`);
+            const response = await getData(`/inverter/inverter-data/?date=${today}&inverter=${inverterId}`);
 
             let allData = response.results || (Array.isArray(response) ? response : []);
-            const filtered = allData.filter((item) => item.inverter === inverterId);
+            // Filter is technically redundant if server filters, but good for safety.
+            // Using loose equality to handle string/number mismatch.
+            const filtered = allData.filter((item) => item.inverter == inverterId);
             filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
             setGenerationData(filtered);
@@ -174,9 +176,9 @@ export default function InverterDetails({ navigation, route }) {
                     return historyCache.current[dateStr];
                 }
 
-                const response = await getData(`/inverter/inverter-data/?date=${dateStr}`);
+                const response = await getData(`/inverter/inverter-data/?date=${dateStr}&inverter=${inverterId}`);
                 const allData = response.results || (Array.isArray(response) ? response : []);
-                const filtered = allData.filter((item) => item.inverter === inverterId);
+                const filtered = allData.filter((item) => item.inverter == inverterId);
                 const sumPower = filtered.reduce((acc, curr) => acc + (parseFloat(curr.power) || 0), 0);
                 const kwh = (sumPower * 10) / 3600000;
 

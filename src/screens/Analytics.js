@@ -5,11 +5,15 @@ import { Ionicons } from "@expo/vector-icons";
 import HourlyAnalytics from "./analytics/HourlyAnalytics";
 import WeeklyAnalytics from "./analytics/WeeklyAnalytics";
 import MonthlyAnalytics from "./analytics/MonthlyAnalytics";
+import DailyAnalytics from "./analytics/DailyAnalytics";
+import YearlyAnalytics from "./analytics/YearlyAnalytics";
 
 const TABS = [
   { id: "hourly", label: "Hourly", icon: "time-outline" },
+  { id: "daily", label: "Daily", icon: "calendar-sharp" },
   { id: "weekly", label: "Weekly", icon: "calendar-outline" },
   { id: "monthly", label: "Monthly", icon: "calendar" },
+  { id: "yearly", label: "Yearly", icon: "earth" },
 ];
 
 export default function Analytics({ navigation, route }) {
@@ -34,7 +38,7 @@ export default function Analytics({ navigation, route }) {
             <Ionicons name="arrow-back" size={24} color="#1F2937" />
           </TouchableOpacity>
           <View>
-            <Text className="text-xl font-bold text-gray-900">Analytics</Text>
+            <Text className="text-xl font-bold text-gray-900"> Analytics</Text>
             <Text className="text-xs text-gray-500">{inverterName}</Text>
           </View>
         </View>
@@ -88,13 +92,16 @@ export default function Analytics({ navigation, route }) {
       </View>
 
       {/* Tab Content */}
-      {/* Tab Content */}
       {activeTab === "hourly" ? (
         <HourlyAnalytics inverterId={inverterId} serialNumber={serialNumber} />
+      ) : activeTab === "daily" ? (
+        <DailyAnalytics inverterId={inverterId} serialNumber={serialNumber} />
       ) : activeTab === "weekly" ? (
         <WeeklyAnalytics inverterId={inverterId} inverterName={inverterName} />
-      ) : (
+      ) : activeTab === "monthly" ? (
         <MonthlyAnalytics inverterId={inverterId} />
+      ) : (
+        <YearlyAnalytics inverterId={inverterId} />
       )}
     </SafeAreaView>
   );

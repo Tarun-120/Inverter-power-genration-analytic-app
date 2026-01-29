@@ -2,7 +2,7 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Define your base URL here
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://13.201.114.43/"; // Fallback if env not set
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://13.201.114.43/api/"; // Fallback if env not set
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,

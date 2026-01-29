@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "inverterApp",
+    "name": "OSGTIFT",
     "slug": "inverterApp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -17,14 +17,30 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "package": "com.tas_306.inverterApp",
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": []
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "a5023981-7e0d-4bd6-a81f-46145dcb3eeb"
+      }
+    }
   }
 }
