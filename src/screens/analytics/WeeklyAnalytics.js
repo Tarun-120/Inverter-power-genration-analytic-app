@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { format, subDays } from "date-fns";
+import { LinearGradient } from 'expo-linear-gradient';
 import { getData } from "../../api/apis";
 
 export default function WeeklyAnalytics({ inverterId, inverterName }) {
@@ -116,7 +117,12 @@ export default function WeeklyAnalytics({ inverterId, inverterName }) {
             </View>
 
             {/* Weekly Energy Display */}
-            <View className="bg-gradient-to-br from-orange-500 to-orange-600 rounded-[40px] p-10 items-center justify-center shadow-2xl shadow-orange-200 mb-6 relative overflow-hidden">
+            <LinearGradient
+                colors={['#f97316', '#ea580c']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                className="rounded-[40px] p-10 items-center justify-center shadow-2xl shadow-orange-200 mb-6 relative overflow-hidden"
+            >
                 <View className="absolute -right-16 -top-16 w-48 h-48 bg-white/10 rounded-full" />
                 <View className="absolute -left-20 -bottom-20 w-56 h-56 bg-white/5 rounded-full" />
 
@@ -134,7 +140,7 @@ export default function WeeklyAnalytics({ inverterId, inverterName }) {
                         <Text className="text-white text-xs font-bold">7-Day Total Energy</Text>
                     </View>
                 </View>
-            </View>
+            </LinearGradient>
 
             {/* Weekly Stats */}
             <View className="bg-blue-50 p-6 rounded-[32px] border border-blue-100 mb-6">
