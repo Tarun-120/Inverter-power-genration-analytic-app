@@ -16,6 +16,7 @@ import Svg, { Path, G, Circle } from "react-native-svg";
 import Animated, { useAnimatedProps, useSharedValue, withSpring, interpolateColor, useAnimatedStyle, withRepeat, withTiming, interpolate } from "react-native-reanimated";
 import { getData } from "../api/apis";
 import { format } from "date-fns";
+import { width as SCREEN_WIDTH, normalize, isSmallDevice } from "../utils/responsive";
 
 const { width } = Dimensions.get("window");
 
@@ -23,7 +24,7 @@ const { width } = Dimensions.get("window");
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const PowerGauge = React.memo(({ value, max = 5000 }) => {
-    const size = 180;
+    const size = SCREEN_WIDTH * (isSmallDevice ? 0.45 : 0.48);
     const center = size / 2;
     const radius = size * 0.4;
     const strokeWidth = 24; // Increased from 18 for better visibility
@@ -84,10 +85,10 @@ const PowerGauge = React.memo(({ value, max = 5000 }) => {
                 </Svg>
 
                 <View className="absolute bottom-1 left-0 right-0 items-center">
-                    <Text className="text-3xl font-black text-gray-900 tracking-tight">
+                    <Text className="text-2xl font-black text-gray-900 tracking-tight">
                         {Math.round(value)}
                     </Text>
-                    <Text className="text-[7px] font-black text-gray-400 uppercase tracking-[0.2em] -mt-1">
+                    <Text className="text-[6px] font-black text-gray-400 uppercase tracking-[0.1em] -mt-1 text-center px-2">
                         Power Generation (W)
                     </Text>
                 </View>
@@ -216,14 +217,14 @@ export default function InverterDetails({ navigation, route }) {
     };
 
     const StatusCard = ({ title, value, unit, icon, color, bgColor }) => (
-        <View className="flex-1 bg-white p-4 rounded-3xl shadow-sm border border-gray-100 mx-1 mb-4" style={{ minWidth: "45%" }}>
-            <View className={`w-12 h-12 rounded-2xl justify-center items-center mb-3 ${bgColor} border border-white`}>
-                <Ionicons name={icon} size={22} color={color} />
+        <View className="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 mb-3" style={{ width: (SCREEN_WIDTH - 48) / 2 }}>
+            <View className={`w-10 h-10 rounded-xl justify-center items-center mb-2 ${bgColor} border border-white`}>
+                <Ionicons name={icon} size={20} color={color} />
             </View>
-            <Text className="text-gray-400 text-[10px] font-black uppercase tracking-widest mb-1">{title}</Text>
+            <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest mb-1">{title}</Text>
             <View className="flex-row items-baseline">
-                <Text className="text-2xl font-black text-gray-900 leading-none">{value}</Text>
-                <Text className="text-xs font-bold text-gray-400 ml-1">{unit}</Text>
+                <Text className="text-xl font-black text-gray-900 leading-none">{value}</Text>
+                <Text className="text-[10px] font-bold text-gray-400 ml-1">{unit}</Text>
             </View>
         </View>
     );
@@ -304,33 +305,33 @@ export default function InverterDetails({ navigation, route }) {
                                 </View>
                                 <View className="items-end">
                                     <View className="flex-row items-baseline">
-                                        <Text className="text-white text-4xl font-black">{energyStats.today}</Text>
-                                        <Text className="text-orange-100 text-sm font-bold ml-1">kWh</Text>
+                                        <Text className="text-white text-3xl font-black">{energyStats.today}</Text>
+                                        <Text className="text-orange-100 text-xs font-bold ml-1">kWh</Text>
                                     </View>
                                     <View className={`flex-row items-center mt-1 ${gridConnected === false ? "bg-white/10" : "bg-white/20"} px-2 py-0.5 rounded-full`}>
                                         <PulsingIndicator colorClass={gridConnected === false ? "bg-red-400" : "bg-green-400"} />
-                                        <Text className="text-white text-[9px] font-black uppercase">
+                                        <Text className="text-white text-[8px] font-black uppercase">
                                             {gridConnected === false ? "Offline" : "Live Update"}
                                         </Text>
                                     </View>
                                 </View>
                             </View>
 
-                            <View className="h-[1px] bg-white/20 mb-5" />
+                            <View className="h-[1px] bg-white/20 my-4" />
 
                             <View className="flex-row justify-between items-end">
                                 <View>
-                                    <View className="flex-row items-center mb-1.5">
-                                        <Text className="text-orange-100 text-[10px] font-black uppercase tracking-widest">1 Week Generation</Text>
-                                        <Ionicons name="chevron-forward" size={12} color="rgba(255,255,255,0.5)" className="ml-1" />
+                                    <View className="flex-row items-center mb-1">
+                                        <Text className="text-orange-100 text-[9px] font-black uppercase tracking-widest">1 Week Generation</Text>
+                                        <Ionicons name="chevron-forward" size={10} color="rgba(255,255,255,0.5)" className="ml-1" />
                                     </View>
                                     <View className="flex-row items-baseline">
-                                        <Text className="text-white text-2xl font-black">{energyStats.weekly}</Text>
-                                        <Text className="text-orange-100 text-xs font-bold ml-1.5">kWh</Text>
+                                        <Text className="text-white text-xl font-black">{energyStats.weekly}</Text>
+                                        <Text className="text-orange-100 text-[10px] font-bold ml-1">kWh</Text>
                                     </View>
                                 </View>
-                                <View className="bg-white/10 p-2 rounded-2xl">
-                                    <MaterialCommunityIcons name="lightning-bolt-outline" size={24} color="white" />
+                                <View className="bg-white/10 p-1.5 rounded-xl">
+                                    <MaterialCommunityIcons name="lightning-bolt-outline" size={20} color="white" />
                                 </View>
                             </View>
                         </TouchableOpacity>

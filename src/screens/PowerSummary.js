@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import { width, normalize, isSmallDevice } from "../utils/responsive";
 import { getData } from "../api/apis";
 import SummaryStatCard from "../components/SummaryStatCard";
 import InverterSummaryItem from "../components/InverterSummaryItem";
@@ -85,17 +86,17 @@ export default function PowerSummary({ navigation }) {
 
                     <View className="flex-row justify-between">
                         <View>
-                            <Text className="text-white/70 text-xs font-bold uppercase tracking-wider">Total Generation</Text>
+                            <Text className="text-white/70 text-[10px] font-bold uppercase tracking-wider">Total Generation</Text>
                             <View className="flex-row items-baseline mt-1">
-                                <Text className="text-white text-3xl font-black">
-                                    {summaryData?.total_energy_kwh?.toFixed(2) || "0.00"}
+                                <Text className="text-white text-2xl font-black">
+                                    {summaryData?.total_energy_kwh?.toFixed(1) || "0.0"}
                                 </Text>
-                                <Text className="text-white/80 text-sm ml-1 font-bold">kWh</Text>
+                                <Text className="text-white/80 text-xs ml-1 font-bold">kWh</Text>
                             </View>
                         </View>
                         <View className="items-end">
-                            <Text className="text-white/70 text-xs font-bold uppercase tracking-wider">Total Systems</Text>
-                            <Text className="text-white text-3xl font-black mt-1">
+                            <Text className="text-white/70 text-[10px] font-bold uppercase tracking-wider">Total Systems</Text>
+                            <Text className="text-white text-2xl font-black mt-1">
                                 {activeInverters}
                             </Text>
                         </View>

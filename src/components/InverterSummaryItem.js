@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { width, normalize, isSmallDevice } from '../utils/responsive';
 import { getData } from '../api/apis';
 
 const InverterSummaryItem = ({ name, serialNumber, energy, id, gridConnected: propGridConnected }) => {
@@ -39,7 +40,7 @@ const InverterSummaryItem = ({ name, serialNumber, energy, id, gridConnected: pr
             </View>
             <View className="flex-1">
                 <View className="flex-row items-center mb-0.5">
-                    <Text className="text-base font-bold text-slate-800 mr-2" numberOfLines={1}>
+                    <Text className="text-sm font-bold text-slate-800 mr-2" numberOfLines={1}>
                         {name}
                     </Text>
                     <View className={`${gridConnected === null ? 'bg-slate-100' : gridConnected ? 'bg-green-100' : 'bg-red-100'} px-2 py-0.5 rounded-full`}>
@@ -53,8 +54,8 @@ const InverterSummaryItem = ({ name, serialNumber, energy, id, gridConnected: pr
                 </Text>
             </View>
             <View className="items-end">
-                <Text className={`text-lg font-bold ${gridConnected === false ? 'text-slate-400' : 'text-orange-600'}`}>
-                    {energy.toFixed(3)}
+                <Text className={`text-base font-bold ${gridConnected === false ? 'text-slate-400' : 'text-orange-600'}`}>
+                    {energy.toFixed(2)}
                 </Text>
                 <Text className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                     kWh

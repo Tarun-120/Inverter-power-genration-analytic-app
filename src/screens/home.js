@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
+import { width, normalize, isSmallDevice } from "../utils/responsive";
 import { getData, postData } from "../api/apis";
 import InverterCard from "../components/InverterCard"; // Make sure this path is correct
 
@@ -206,13 +207,13 @@ export default function Home({ navigation }) {
     <View className="bg-white pb-6 rounded-b-[36px] shadow-sm z-10">
       {/* Welcome & Logout */}
       <View className="px-5 pt-4 flex-row justify-between items-center mb-5">
-        <View className="flex-row items-center">
-          <View className="w-10 h-10 bg-orange-100 rounded-full items-center justify-center mr-3 border border-orange-200">
+        <View className="flex-row items-center flex-1 mr-2">
+          <View className="w-10 h-10 bg-orange-100 rounded-full items-center justify-center mr-3 border border-orange-200 shrink-0">
             <Ionicons name="person" size={20} color="#E97451" />
           </View>
-          <View>
-            <Text className="text-xs text-gray-500 font-medium">Welcome back,</Text>
-            <Text className="text-base font-bold text-gray-800">Solar Admin</Text>
+          <View className="shrink">
+            <Text className="text-[10px] text-gray-500 font-medium" numberOfLines={1}>Welcome back,</Text>
+            <Text className="text-sm font-bold text-gray-800" numberOfLines={1}>Solar Admin</Text>
           </View>
         </View>
         <View className="flex-row items-center space-x-2">
@@ -220,16 +221,16 @@ export default function Home({ navigation }) {
             onPress={() => navigation.navigate("PowerSummary")}
             className="bg-orange-50 px-3 py-2 rounded-full border border-orange-100 flex-row items-center"
           >
-            <Ionicons name="flash" size={18} color="#E97451" />
-            <Text className="text-orange-600 font-bold ml-1.5 text-xs">
-              {totalGeneration.toFixed(2)} kWh
+            <Ionicons name="flash" size={16} color="#E97451" />
+            <Text className="text-orange-600 font-bold ml-1 text-[10px]">
+              {totalGeneration.toFixed(1)} kWh
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={handleLogout}
             className="bg-gray-50 p-2 rounded-full border border-gray-100"
           >
-            <Ionicons name="log-out-outline" size={22} color="#EF4444" />
+            <Ionicons name="log-out-outline" size={20} color="#EF4444" />
           </TouchableOpacity>
         </View>
       </View>
@@ -237,17 +238,17 @@ export default function Home({ navigation }) {
       {/* Title + Add Button */}
       <View className="px-5 flex-row justify-between items-center mb-4">
         <View>
-          <Text className="text-2xl font-bold text-gray-900">My Plants</Text>
-          <Text className="text-xs text-gray-500 mt-0.5">
+          <Text className="text-xl font-bold text-gray-900">My Plants</Text>
+          <Text className="text-[10px] text-gray-500 mt-0.5">
             Active Systems: {inverters.length}
           </Text>
         </View>
         <TouchableOpacity
           onPress={() => setModalVisible(true)}
-          className="bg-orange-500 px-4 py-2.5 rounded-xl flex-row items-center shadow-lg active:opacity-90"
+          className="bg-orange-500 px-3 py-2 rounded-xl flex-row items-center shadow-lg active:opacity-90"
         >
-          <Ionicons name="add-circle" size={20} color="white" />
-          <Text className="text-white font-semibold ml-2">Add New</Text>
+          <Ionicons name="add-circle" size={18} color="white" />
+          <Text className="text-white font-semibold ml-1.5 text-xs">Add New</Text>
         </TouchableOpacity>
       </View>
 

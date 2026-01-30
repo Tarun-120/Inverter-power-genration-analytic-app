@@ -5,7 +5,6 @@ import {
     TouchableOpacity,
     ScrollView,
     ActivityIndicator,
-    Dimensions,
     Modal,
     RefreshControl,
 } from "react-native";
@@ -14,8 +13,7 @@ import { Calendar } from "react-native-calendars";
 import { BarChart } from "react-native-chart-kit";
 import { format, startOfMonth, endOfMonth, parseISO } from "date-fns";
 import { getData } from "../../api/apis";
-
-const { width } = Dimensions.get("window");
+import { width as SCREEN_WIDTH, normalize, isSmallDevice } from "../../utils/responsive";
 
 export default function DailyAnalytics({ inverterId, serialNumber }) {
     const [loading, setLoading] = useState(false);
@@ -38,7 +36,6 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
             let endpoint = `/inverter/power-generation/analytics/?aggregation=daily&inverter=${inverterId}&start_date=${startDate}&end_date=${endDate}`;
 
             const response = await getData(endpoint);
-            console.log("Daily Analytics Response:", response);
 
             let filteredData = response.data || [];
             if (serialNumber && filteredData.length > 0) {
@@ -117,6 +114,17 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
 
     const { total_energy: monthTotal } = dailyData.summary || {};
 
+    const StatCard = ({ title, value, unit, icon, colorClass, bgColorClass }) => (
+        <View className={`p-4 rounded-3xl shadow-sm border ${bgColorClass.includes('orange') ? 'bg-orange-500 border-orange-400 shadow-orange-200' : 'bg-white border-gray-100 shadow-sm'}`} style={{ width: (SCREEN_WIDTH - 56) / 2 }}>
+            <View className={`flex-row justify-between items-start mb-2`}>
+                <Ionicons name={icon} size={20} color={bgColorClass.includes('orange') ? 'white' : '#3B82F6'} />
+                <Text className={`${bgColorClass.includes('orange') ? 'text-orange-100' : 'text-gray-400'} text-[9px] font-black uppercase tracking-widest`}>{title}</Text>
+            </View>
+            <Text className={`${bgColorClass.includes('orange') ? 'text-white' : 'text-gray-900'} text-xl font-black`}>{value.toFixed(1)}</Text>
+            <Text className={`${bgColorClass.includes('orange') ? 'text-orange-100' : 'text-gray-400'} text-[10px] font-bold`}>{unit}</Text>
+        </View>
+    );
+
     return (
         <ScrollView
             className="flex-1"
@@ -136,13 +144,13 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
                         <Ionicons name="calendar" size={20} color="#f97316" />
                     </View>
                     <View>
-                        <Text className="text-gray-400 text-[10px] font-black uppercase tracking-widest">Selected Period</Text>
-                        <Text className="text-gray-900 text-base font-black">
+                        <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest">Selected Period</Text>
+                        <Text className="text-gray-900 text-sm font-black">
                             {format(parseISO(selectedDate), "MMMM dd, yyyy")}
                         </Text>
                     </View>
                 </View>
-                <Ionicons name="chevron-down" size={20} color="#9CA3AF" />
+                <Ionicons name="chevron-down" size={18} color="#9CA3AF" />
             </TouchableOpacity>
 
             {/* Modal Calendar */}
@@ -179,36 +187,34 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
 
             {/* Stats Cards */}
             <View className="flex-row justify-between mb-6">
-                <View className="flex-1 bg-orange-500 rounded-3xl p-5 mr-3 shadow-lg shadow-orange-200">
-                    <View className="flex-row justify-between items-start mb-2">
-                        <Ionicons name="flash" size={24} color="white" />
-                        <Text className="text-orange-100 text-[10px] font-black uppercase tracking-widest">Day Total</Text>
-                    </View>
-                    <Text className="text-white text-2xl font-black">{selectedDayEnergy?.toFixed(2) || "0.00"}</Text>
-                    <Text className="text-orange-100 text-xs font-bold">kWh</Text>
-                </View>
-                <View className="flex-1 bg-white rounded-3xl p-5 ml-3 border border-gray-100 shadow-sm">
-                    <View className="flex-row justify-between items-start mb-2">
-                        <Ionicons name="analytics" size={24} color="#3B82F6" />
-                        <Text className="text-gray-400 text-[10px] font-black uppercase tracking-widest">Month Total</Text>
-                    </View>
-                    <Text className="text-gray-900 text-2xl font-black">{monthTotal?.toFixed(2) || "0.00"}</Text>
-                    <Text className="text-gray-400 text-xs font-bold">kWh</Text>
-                </View>
+                <StatCard
+                    title="Day Total"
+                    value={selectedDayEnergy || 0}
+                    unit="kWh"
+                    icon="flash"
+                    bgColorClass="bg-orange-500"
+                />
+                <StatCard
+                    title="Month Total"
+                    value={monthTotal || 0}
+                    unit="kWh"
+                    icon="analytics"
+                    bgColorClass="bg-white"
+                />
             </View>
 
             {chartData ? (
                 <View className="bg-white rounded-[32px] p-4 shadow-xl shadow-black/5 border border-gray-100 mb-6 overflow-hidden">
                     <View className="flex-row justify-between items-center mb-4 px-2">
-                        <Text className="text-gray-900 text-lg font-black tracking-tight">Daily Trend</Text>
+                        <Text className="text-gray-900 text-base font-black tracking-tight">Daily Trend</Text>
                         <View className="bg-green-50 px-2 py-1 rounded-lg">
-                            {/* <Text className="text-green-600 text-[10px] font-black">THIS MONTH</Text> */}
+                            {/* <Text className="text-green-600 text-[9px] font-black">THIS MONTH</Text> */}
                         </View>
                     </View>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled>
                         <BarChart
                             data={chartData}
-                            width={Math.max(width - 64, chartData.labels.length * 40)}
+                            width={Math.max(SCREEN_WIDTH - 64, chartData.labels.length * 35)}
                             height={220}
                             chartConfig={{
                                 backgroundColor: "#ffffff",
@@ -218,7 +224,7 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
                                 color: (opacity = 1) => `rgba(249, 115, 22, ${opacity})`,
                                 labelColor: (opacity = 1) => `rgba(107, 114, 128, ${opacity})`,
                                 barPercentage: 0.5,
-                                propsForLabels: { fontSize: 9, fontWeight: "bold" },
+                                propsForLabels: { fontSize: 8, fontWeight: "bold" },
                             }}
                             style={{ borderRadius: 16 }}
                             fromZero
@@ -228,30 +234,30 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
                 </View>
             ) : (
                 <View className="bg-white p-8 rounded-[32px] border border-gray-100 items-center justify-center mb-6">
-                    <Text className="text-gray-400 font-bold">No Data Available for {format(parseISO(selectedDate), "MMMM")}</Text>
+                    <Text className="text-gray-400 font-bold text-xs text-center">No Data Available for {format(parseISO(selectedDate), "MMMM")}</Text>
                 </View>
             )}
 
-            <View className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 mb-6">
-                <Text className="text-gray-900 text-lg font-black tracking-tight mb-4">Daily Records</Text>
+            <View className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 mb-10">
+                <Text className="text-gray-900 text-base font-black tracking-tight mb-4">Daily Records</Text>
                 {dailyData.data.map((item, index) => (
                     <View key={index} className="flex-row items-center justify-between py-4 border-b border-gray-50 last:border-0">
                         <View className="flex-row items-center">
-                            <View className="w-10 h-10 bg-gray-50 rounded-xl items-center justify-center mr-3">
-                                <Text className="text-gray-900 font-black">{format(parseISO(item.day), "dd")}</Text>
+                            <View className="w-9 h-9 bg-gray-50 rounded-xl items-center justify-center mr-3">
+                                <Text className="text-gray-900 font-black text-xs">{format(parseISO(item.day), "dd")}</Text>
                             </View>
                             <View>
-                                <Text className="text-gray-900 font-bold text-sm">
+                                <Text className="text-gray-900 font-bold text-xs">
                                     {format(parseISO(item.day), "EEEE")}
                                 </Text>
-                                <Text className="text-gray-400 text-xs font-medium">
+                                <Text className="text-gray-400 text-[10px] font-medium">
                                     {format(parseISO(item.day), "MMM yyyy")}
                                 </Text>
                             </View>
                         </View>
                         <View className="items-end">
-                            <Text className="text-gray-900 font-black text-base">{item.total?.toFixed(3)}</Text>
-                            <Text className="text-gray-400 text-[10px] font-bold uppercase">kWh</Text>
+                            <Text className="text-gray-900 font-black text-sm">{item.total?.toFixed(2)}</Text>
+                            <Text className="text-gray-400 text-[9px] font-bold uppercase">kWh</Text>
                         </View>
                     </View>
                 ))}

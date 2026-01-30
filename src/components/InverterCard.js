@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
+import { width, normalize, isSmallDevice } from "../utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
 import { getData } from "../api/apis";
 
@@ -40,14 +41,14 @@ export default function InverterCard({ inverter, onPress }) {
         <TouchableOpacity
             onPress={onPress}
             activeOpacity={0.7}
-            className="bg-white rounded-2xl p-4 mb-4 shadow-sm border border-gray-100 mx-4"
+            className="bg-white rounded-2xl p-4 mb-3 shadow-sm border border-gray-100 mx-4"
         >
             <View className="flex-row justify-between items-start mb-3">
                 <View className="flex-1 mr-2">
-                    <Text className="text-lg font-bold text-gray-800" numberOfLines={1}>
+                    <Text className="text-base font-bold text-gray-800" numberOfLines={1}>
                         {name || "Unnamed Inverter"}
                     </Text>
-                    <Text className="text-xs text-gray-500 font-medium">
+                    <Text className="text-[10px] text-gray-500 font-medium">
                         {model || "Unknown Model"} • {serial_number}
                     </Text>
                 </View>

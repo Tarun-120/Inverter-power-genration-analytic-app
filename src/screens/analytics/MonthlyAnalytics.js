@@ -10,6 +10,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { format, addMonths, subMonths, getDaysInMonth } from "date-fns";
 import { LinearGradient } from 'expo-linear-gradient';
+import { width, normalize, isSmallDevice } from "../../utils/responsive";
 import { getData } from "../../api/apis";
 
 export default function MonthlyAnalytics({ inverterId, serialNumber }) {
@@ -118,7 +119,7 @@ export default function MonthlyAnalytics({ inverterId, serialNumber }) {
                         <TouchableOpacity onPress={handlePrevious} className="mr-3 p-1">
                             <Ionicons name="chevron-back" size={20} color="#64748B" />
                         </TouchableOpacity>
-                        <Text className="text-base font-black text-gray-900 flex-1 text-center">
+                        <Text className="text-sm font-black text-gray-900 flex-1 text-center">
                             {format(selectedDate, "MMMM yyyy")}
                         </Text>
                         <TouchableOpacity onPress={handleNext} className="ml-3 p-1">
@@ -133,20 +134,20 @@ export default function MonthlyAnalytics({ inverterId, serialNumber }) {
                 colors={['#f97316', '#ea580c']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                className="rounded-[40px] p-10 items-center justify-center shadow-2xl shadow-orange-200 mb-6 relative overflow-hidden"
+                className="rounded-[40px] p-8 items-center justify-center shadow-2xl shadow-orange-200 mb-6 relative overflow-hidden"
             >
                 <View className="absolute -right-16 -top-16 w-48 h-48 bg-white/10 rounded-full" />
                 <View className="absolute -left-20 -bottom-20 w-56 h-56 bg-white/5 rounded-full" />
 
                 <View className="relative z-10 items-center">
-                    <Ionicons name="calendar" size={64} color="white" style={{ opacity: 0.9 }} />
-                    <Text className="text-white/80 text-sm font-black uppercase tracking-[0.2em] mt-4 mb-2">
+                    <Ionicons name="calendar" size={48} color="white" style={{ opacity: 0.9 }} />
+                    <Text className="text-white/80 text-[10px] font-black uppercase tracking-[0.2em] mt-4 mb-1">
                         Monthly Generation
                     </Text>
-                    <Text className="text-white text-6xl font-black tracking-tight">
-                        {monthlyEnergy !== null ? monthlyEnergy.toFixed(2) : "0.00"}
+                    <Text className="text-white text-5xl font-black tracking-tight">
+                        {monthlyEnergy !== null ? monthlyEnergy.toFixed(1) : "0.0"}
                     </Text>
-                    <Text className="text-orange-100 text-xl font-bold mt-1">kWh</Text>
+                    <Text className="text-orange-100 text-lg font-bold">kWh</Text>
 
                     <View className="mt-6 bg-white/20 px-4 py-2 rounded-full">
                         <Text className="text-white text-xs font-bold">Total Energy for {format(selectedDate, "MMM")}</Text>

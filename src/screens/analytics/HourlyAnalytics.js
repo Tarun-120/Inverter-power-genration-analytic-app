@@ -5,15 +5,13 @@ import {
     TouchableOpacity,
     ScrollView,
     ActivityIndicator,
-    Dimensions,
     RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BarChart } from "react-native-chart-kit";
 import { format } from "date-fns";
 import { getData } from "../../api/apis";
-
-const { width } = Dimensions.get("window");
+import { width as SCREEN_WIDTH, normalize, isSmallDevice } from "../../utils/responsive";
 
 export default function HourlyAnalytics({ inverterId, serialNumber }) {
     const [loading, setLoading] = useState(false);
@@ -111,6 +109,19 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
 
     const { total_energy, average_energy, max_energy, min_energy } = hourlyData?.summary || {};
 
+    const StatCard = ({ title, value, unit, icon, colorClass, bgColorClass }) => (
+        <View className="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 mb-3" style={{ width: (SCREEN_WIDTH - 56) / 2 }}>
+            <View className={`w-10 h-10 rounded-xl justify-center items-center mb-2 ${bgColorClass} border border-white`}>
+                <Ionicons name={icon} size={20} color={colorClass} />
+            </View>
+            <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest mb-1">{title}</Text>
+            <View className="flex-row items-baseline">
+                <Text className="text-xl font-black text-gray-900 leading-none">{value.toFixed(2)}</Text>
+                <Text className="text-[10px] font-bold text-gray-400 ml-1">{unit}</Text>
+            </View>
+        </View>
+    );
+
     return (
         <ScrollView
             className="flex-1"
@@ -120,51 +131,40 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
                 <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#f97316"]} />
             }
         >
-            {/* Summary Cards */}
-            <View className="flex-row flex-wrap justify-between mb-6">
-                <View className="w-[48%] bg-white rounded-3xl p-4 shadow-sm border border-gray-100 mb-4">
-                    <View className="flex-row items-center mb-2">
-                        <View className="w-10 h-10 bg-orange-100 rounded-2xl items-center justify-center mr-3">
-                            <Ionicons name="flash" size={20} color="#f97316" />
-                        </View>
-                        <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest">Total</Text>
-                    </View>
-                    <Text className="text-2xl font-black text-gray-900">{total_energy?.toFixed(2) || "0.00"}</Text>
-                    <Text className="text-xs text-gray-500 font-bold">kWh</Text>
-                </View>
-
-                <View className="w-[48%] bg-white rounded-3xl p-4 shadow-sm border border-gray-100 mb-4">
-                    <View className="flex-row items-center mb-2">
-                        <View className="w-10 h-10 bg-blue-100 rounded-2xl items-center justify-center mr-3">
-                            <Ionicons name="analytics" size={20} color="#3B82F6" />
-                        </View>
-                        <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest">Average</Text>
-                    </View>
-                    <Text className="text-2xl font-black text-gray-900">{average_energy?.toFixed(2) || "0.00"}</Text>
-                    <Text className="text-xs text-gray-500 font-bold">kWh</Text>
-                </View>
-
-                <View className="w-[48%] bg-white rounded-3xl p-4 shadow-sm border border-gray-100 mb-4">
-                    <View className="flex-row items-center mb-2">
-                        <View className="w-10 h-10 bg-green-100 rounded-2xl items-center justify-center mr-3">
-                            <Ionicons name="trending-up" size={20} color="#10B981" />
-                        </View>
-                        <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest">Peak</Text>
-                    </View>
-                    <Text className="text-2xl font-black text-gray-900">{max_energy?.toFixed(2) || "0.00"}</Text>
-                    <Text className="text-xs text-gray-500 font-bold">kWh</Text>
-                </View>
-
-                <View className="w-[48%] bg-white rounded-3xl p-4 shadow-sm border border-gray-100 mb-4">
-                    <View className="flex-row items-center mb-2">
-                        <View className="w-10 h-10 bg-gray-100 rounded-2xl items-center justify-center mr-3">
-                            <Ionicons name="trending-down" size={20} color="#6B7280" />
-                        </View>
-                        <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest">Minimum</Text>
-                    </View>
-                    <Text className="text-2xl font-black text-gray-900">{min_energy?.toFixed(2) || "0.00"}</Text>
-                    <Text className="text-xs text-gray-500 font-bold">kWh</Text>
-                </View>
+            {/* Summary Cards Grid */}
+            <View className="flex-row flex-wrap justify-between mb-4">
+                <StatCard
+                    title="Total"
+                    value={total_energy || 0}
+                    unit="kWh"
+                    icon="flash"
+                    colorClass="#f97316"
+                    bgColorClass="bg-orange-100"
+                />
+                <StatCard
+                    title="Average"
+                    value={average_energy || 0}
+                    unit="kWh"
+                    icon="analytics"
+                    colorClass="#3B82F6"
+                    bgColorClass="bg-blue-100"
+                />
+                <StatCard
+                    title="Peak"
+                    value={max_energy || 0}
+                    unit="kWh"
+                    icon="trending-up"
+                    colorClass="#10B981"
+                    bgColorClass="bg-green-100"
+                />
+                <StatCard
+                    title="Minimum"
+                    value={min_energy || 0}
+                    unit="kWh"
+                    icon="trending-down"
+                    colorClass="#6B7280"
+                    bgColorClass="bg-gray-100"
+                />
             </View>
 
             {/* Chart */}
@@ -178,17 +178,17 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
                     </View>
                     <BarChart
                         data={chartData}
-                        width={width - 64}
+                        width={SCREEN_WIDTH - 64}
                         height={220}
                         chartConfig={{
                             backgroundColor: "#ffffff",
                             backgroundGradientFrom: "#ffffff",
                             backgroundGradientTo: "#ffffff",
-                            decimalPlaces: 2,
+                            decimalPlaces: 1,
                             color: (opacity = 1) => `rgba(249, 115, 22, ${opacity})`,
                             labelColor: (opacity = 1) => `rgba(107, 114, 128, ${opacity})`,
-                            barPercentage: 0.7,
-                            propsForLabels: { fontSize: 9, fontWeight: "bold" },
+                            barPercentage: 0.6,
+                            propsForLabels: { fontSize: 8, fontWeight: "bold" },
                         }}
                         style={{ borderRadius: 16 }}
                         fromZero
@@ -200,19 +200,19 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
             {/* Data Table */}
             {hourlyData?.data && hourlyData.data.length > 0 && (
                 <View className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 mb-6">
-                    <Text className="text-gray-900 text-lg font-black tracking-tight mb-4">Hourly Records</Text>
+                    <Text className="text-gray-900 text-base font-black tracking-tight mb-4">Hourly Records</Text>
                     <View className="flex-row border-b border-gray-100 pb-2 mb-2">
-                        <Text className="flex-1 text-[10px] font-black text-gray-400 uppercase tracking-widest">Time</Text>
-                        <Text className="w-24 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">Energy (kWh)</Text>
+                        <Text className="flex-1 text-[9px] font-black text-gray-400 uppercase tracking-widest">Time</Text>
+                        <Text className="w-24 text-[9px] font-black text-gray-400 uppercase tracking-widest text-right">Energy (kWh)</Text>
                     </View>
                     <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
                         {hourlyData.data.map((item, index) => (
                             <View key={index} className="flex-row py-3 border-b border-gray-50">
                                 <View className="flex-1">
-                                    <Text className="text-sm font-bold text-gray-700">
+                                    <Text className="text-xs font-bold text-gray-700">
                                         {format(new Date(item.hour), "HH:mm")}
                                     </Text>
-                                    <Text className="text-[10px] text-gray-400 font-medium">
+                                    <Text className="text-[9px] text-gray-400 font-medium">
                                         {format(new Date(item.hour), "MMM dd, yyyy")}
                                     </Text>
                                 </View>
@@ -233,20 +233,20 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
                     </View>
                     <View className="flex-1">
                         <Text className="text-gray-900 text-base font-black">About This Data</Text>
-                        <Text className="text-gray-500 text-xs font-medium">Last 24 hours</Text>
+                        <Text className="text-gray-500 text-[10px] font-medium">Last 24 hours</Text>
                     </View>
                 </View>
                 <View className="h-[1px] bg-gray-100 mb-4" />
                 <View className="space-y-3">
                     <View className="flex-row items-center">
                         <Ionicons name="calendar-outline" size={16} color="#64748B" />
-                        <Text className="text-gray-600 text-sm ml-2 flex-1">
+                        <Text className="text-gray-600 text-xs ml-2 flex-1">
                             Hourly energy generation for the last 24 hours
                         </Text>
                     </View>
                     <View className="flex-row items-center">
                         <Ionicons name="sync-outline" size={16} color="#64748B" />
-                        <Text className="text-gray-600 text-sm ml-2 flex-1">
+                        <Text className="text-gray-600 text-xs ml-2 flex-1">
                             Data synced from inverter meter
                         </Text>
                     </View>
