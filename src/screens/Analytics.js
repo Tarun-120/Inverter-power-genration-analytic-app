@@ -29,24 +29,24 @@ export default function Analytics({ navigation, route }) {
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
       {/* Header */}
-      <View className="px-5 py-4 bg-white border-b border-gray-100 flex-row items-center justify-between shadow-sm">
+      <View className="px-4 py-3 bg-white border-b border-gray-100 flex-row items-center justify-between shadow-sm">
         <View className="flex-row items-center">
           <TouchableOpacity
             onPress={() => navigation.goBack()}
-            className="mr-4 p-2 -ml-2 rounded-full active:bg-gray-100"
+            className="mr-3 p-1.5 -ml-1 rounded-full active:bg-gray-100"
           >
-            <Ionicons name="arrow-back" size={24} color="#1F2937" />
+            <Ionicons name="arrow-back" size={22} color="#1F2937" />
           </TouchableOpacity>
           <View>
-            <Text className="text-xl font-bold text-gray-900"> Analytics</Text>
-            <Text className="text-xs text-gray-500">{inverterName}</Text>
+            <Text className="text-lg font-bold text-gray-900"> Analytics</Text>
+            <Text className="text-[10px] text-gray-500">{inverterName}</Text>
           </View>
         </View>
       </View>
 
       {/* Tab Selector */}
-      <View className="bg-white py-4 px-5 shadow-sm border-b border-gray-100">
-        <View className="flex-row bg-gray-100 rounded-2xl p-1">
+      <View className="bg-white py-3 px-4 shadow-sm border-b border-gray-100">
+        <View className="flex-row bg-gray-100 rounded-xl p-1">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -59,28 +59,28 @@ export default function Analytics({ navigation, route }) {
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "center",
-                    paddingVertical: 12,
-                    borderRadius: 12,
+                    paddingVertical: 8,
+                    borderRadius: 10,
                   },
                   isActive
                     ? {
                       backgroundColor: "#f97316", // orange-500
                       shadowColor: "#fed7aa", // orange-200
-                      shadowOffset: { width: 0, height: 10 },
-                      shadowOpacity: 0.25,
-                      shadowRadius: 20,
-                      elevation: 10, // Android shadow equivalent for lg
+                      shadowOffset: { width: 0, height: 4 },
+                      shadowOpacity: 0.2,
+                      shadowRadius: 8,
+                      elevation: 5,
                     }
                     : { backgroundColor: "transparent" },
                 ]}
               >
                 <Ionicons
                   name={tab.icon}
-                  size={18}
+                  size={14}
                   color={isActive ? "white" : "#64748B"}
                 />
                 <Text
-                  className={`ml-2 font-black text-sm ${isActive ? "text-white" : "text-gray-500"
+                  className={`ml-1 font-black text-[10px] ${isActive ? "text-white" : "text-gray-500"
                     }`}
                 >
                   {tab.label}

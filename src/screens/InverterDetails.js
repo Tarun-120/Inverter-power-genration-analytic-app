@@ -32,11 +32,14 @@ const PowerGauge = React.memo(({ value, max = 5000 }) => {
     const animatedValue = useSharedValue(0);
 
     useEffect(() => {
-        animatedValue.value = withSpring(Math.min(value / max, 1), {
-            damping: 25,
-            stiffness: 70,
-            mass: 0.8,
-        });
+        const targetValue = Math.min(value / max, 1);
+        if (animatedValue.value !== targetValue) {
+            animatedValue.value = withSpring(targetValue, {
+                damping: 25,
+                stiffness: 70,
+                mass: 0.8,
+            });
+        }
     }, [value, max]);
 
     const animatedProps = useAnimatedProps(() => {
@@ -234,32 +237,32 @@ export default function InverterDetails({ navigation, route }) {
             <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
             {/* Header */}
-            <View className="px-5 py-4 bg-white border-b border-gray-100 flex-row justify-between items-center shadow-sm z-10">
-                <View className="flex-row items-center">
-                    <TouchableOpacity onPress={() => navigation.goBack()} className="mr-4 p-2 -ml-2 rounded-full active:bg-gray-100">
-                        <Ionicons name="arrow-back" size={24} color="#1F2937" />
+            <View className="px-5 py-4 bg-white border-b border-gray-100 flex-row items-center justify-between shadow-sm z-10">
+                <View className="flex-row items-center flex-1 mr-2">
+                    <TouchableOpacity onPress={() => navigation.goBack()} className="mr-3 p-2 -ml-2 rounded-full active:bg-gray-100">
+                        <Ionicons name="arrow-back" size={22} color="#1F2937" />
                     </TouchableOpacity>
-                    <View>
-                        <Text className="text-xl font-bold text-gray-900">{inverterName || "Inverter Monitor"}</Text>
+                    <View className="flex-1">
+                        <Text className="text-lg font-bold text-gray-900" numberOfLines={1}>{inverterName || "Inverter Monitor"}</Text>
                         <View className="flex-row items-center mt-0.5">
-                            <View className={`w-2 h-2 rounded-full mr-2 ${gridConnected === null ? "bg-gray-400" : gridConnected ? "bg-green-500" : "bg-red-500"}`} />
-                            <Text className="text-xs text-gray-500 font-medium">
-                                ID: {inverterId} • {gridConnected === null ? "Checking Status..." : gridConnected ? "Grid Connected" : "Disconnected"}
+                            <View className={`w-1.5 h-1.5 rounded-full mr-1.5 ${gridConnected === null ? "bg-gray-400" : gridConnected ? "bg-green-500" : "bg-red-500"}`} />
+                            <Text className="text-[10px] text-gray-500 font-medium" numberOfLines={1}>
+                                ID: {inverterId} • {gridConnected === null ? "..." : gridConnected ? "Connected" : "Offline"}
                             </Text>
                         </View>
                     </View>
                 </View>
 
-                <View className="flex-row items-center">
+                <View className="flex-row items-center shrink-0">
                     <TouchableOpacity
                         onPress={() => navigation.navigate("Analytics", { inverterId, inverterName, serialNumber })}
-                        className="bg-orange-50 p-2 rounded-full border border-orange-100 mr-2"
+                        className="bg-orange-50 p-1.5 rounded-full border border-orange-100 mr-2"
                     >
-                        <Ionicons name="stats-chart" size={20} color="#E97451" />
+                        <Ionicons name="stats-chart" size={18} color="#E97451" />
                     </TouchableOpacity>
-                    <View className={`${gridConnected === false ? "bg-red-50" : "bg-green-50"} px-3 py-1 rounded-full border ${gridConnected === false ? "border-red-100" : "border-green-100"} flex-row items-center`}>
+                    <View className={`${gridConnected === false ? "bg-red-50" : "bg-green-50"} px-2 py-1 rounded-full border ${gridConnected === false ? "border-red-100" : "border-green-100"} flex-row items-center`}>
                         <PulsingIndicator colorClass={gridConnected === false ? "bg-red-500" : "bg-green-500"} />
-                        <Text className={`${gridConnected === false ? "text-red-700" : "text-green-700"} text-xs font-bold uppercase tracking-wider`}>
+                        <Text className={`${gridConnected === false ? "text-red-700" : "text-green-700"} text-[10px] font-bold uppercase tracking-wider`}>
                             {gridConnected === false ? "OFFLINE" : "LIVE"}
                         </Text>
                     </View>
@@ -355,7 +358,7 @@ export default function InverterDetails({ navigation, route }) {
                                 </View>
                             </View>
 
-                            <PowerGauge value={gridConnected === false ? 0 : parseFloat(latestReading.power || 0)} max={5000} />
+                            <PowerGauge value={gridConnected === false ? 0 : parseFloat(latestReading.power || 0)} max={3000} />
                         </View>
 
                         {/* Secondary Metrics */}
