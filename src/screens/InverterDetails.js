@@ -88,7 +88,7 @@ const PowerGauge = React.memo(({ value, max = 5000 }) => {
                         {Math.round(value)}
                     </Text>
                     <Text className="text-[7px] font-black text-gray-400 uppercase tracking-[0.2em] -mt-1">
-                        current genration (W)
+                        Power Generation (W)
                     </Text>
                 </View>
             </View>
@@ -103,17 +103,27 @@ export default function InverterDetails({ navigation, route }) {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(null);
+    const [gridConnected, setGridConnected] = useState(null);
+
+    const fetchGridStatus = useCallback(async () => {
+        try {
+            const response = await getData(`/inverter/inverters/${inverterId}/grid_status/`);
+            setGridConnected(response.grid_connected);
+        } catch (error) {
+            console.error(`Error fetching grid status for inverter ${inverterId}:`, error);
+        }
+    }, [inverterId]);
 
     const fetchGenerationData = useCallback(async () => {
         try {
             if (!refreshing && generationData.length === 0) setLoading(true);
 
+            fetchGridStatus(); // Fetch live status alongside data
+
             const today = new Date().toISOString().split("T")[0];
             const response = await getData(`/inverter/inverter-data/?date=${today}&inverter=${inverterId}`);
 
             let allData = response.results || (Array.isArray(response) ? response : []);
-            // Filter is technically redundant if server filters, but good for safety.
-            // Using loose equality to handle string/number mismatch.
             const filtered = allData.filter((item) => item.inverter == inverterId);
             filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
@@ -125,7 +135,7 @@ export default function InverterDetails({ navigation, route }) {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [inverterId, refreshing, generationData.length]);
+    }, [inverterId, refreshing, generationData.length, fetchGridStatus]);
 
     useEffect(() => {
         fetchGenerationData();
@@ -162,44 +172,27 @@ export default function InverterDetails({ navigation, route }) {
 
     // Calculate Today's and Last Weekly Energy
     const [energyStats, setEnergyStats] = useState({ today: "0.00", weekly: "0.00" });
-    const historyCache = useRef({}); // Cache for days 1-6
 
     const fetchEnergyStats = useCallback(async () => {
         try {
-            const getDayData = async (dateOffset) => {
-                const date = new Date();
-                date.setDate(date.getDate() - dateOffset);
-                const dateStr = date.toISOString().split("T")[0];
+            const today = new Date();
+            const todayStr = today.toISOString().split("T")[0];
+            const startDate = new Date();
+            startDate.setDate(startDate.getDate() - 6);
+            const startDateStr = startDate.toISOString().split("T")[0];
 
-                // Return cache if available
-                if (historyCache.current[dateStr] !== undefined) {
-                    return historyCache.current[dateStr];
-                }
+            // Fetch weekly energy from the same endpoint used in WeeklyAnalytics
+            const weeklyResponse = await getData(`/inverter/inverters/${inverterId}/weekly_energy/?start_date=${startDateStr}`);
 
-                const response = await getData(`/inverter/inverter-data/?date=${dateStr}&inverter=${inverterId}`);
-                const allData = response.results || (Array.isArray(response) ? response : []);
-                const filtered = allData.filter((item) => item.inverter == inverterId);
-                const sumPower = filtered.reduce((acc, curr) => acc + (parseFloat(curr.power) || 0), 0);
-                const kwh = (sumPower * 10) / 3600000;
-
-                historyCache.current[dateStr] = kwh;
-                return kwh;
-            };
-
+            // Calculate today's energy from current generation data
             const todayKwh = (generationData.reduce((acc, curr) => acc + (parseFloat(curr.power) || 0), 0) * 10) / 3600000;
-
-            // Parallel fetch historical days
-            const historicalDaysPromises = Array.from({ length: 6 }, (_, i) => getDayData(i + 1));
-            const historicalKwhs = await Promise.all(historicalDaysPromises);
-
-            const weeklySum = todayKwh + historicalKwhs.reduce((sum, val) => sum + val, 0);
 
             setEnergyStats({
                 today: todayKwh.toFixed(2),
-                weekly: weeklySum.toFixed(2)
+                weekly: (weeklyResponse?.total_energy || 0).toFixed(2)
             });
         } catch (error) {
-            console.error("Error calculating energy stats:", error);
+            console.error("Error fetching energy stats:", error);
         }
     }, [inverterId, generationData]);
 
@@ -248,9 +241,9 @@ export default function InverterDetails({ navigation, route }) {
                     <View>
                         <Text className="text-xl font-bold text-gray-900">{inverterName || "Inverter Monitor"}</Text>
                         <View className="flex-row items-center mt-0.5">
-                            <View className={`w-2 h-2 rounded-full mr-2 ${latestReading?.grid_connected ? "bg-green-500" : "bg-red-500"}`} />
+                            <View className={`w-2 h-2 rounded-full mr-2 ${gridConnected === null ? "bg-gray-400" : gridConnected ? "bg-green-500" : "bg-red-500"}`} />
                             <Text className="text-xs text-gray-500 font-medium">
-                                ID: {inverterId} • {latestReading?.grid_connected ? "Grid Connected" : "Disconnected"}
+                                ID: {inverterId} • {gridConnected === null ? "Checking Status..." : gridConnected ? "Grid Connected" : "Disconnected"}
                             </Text>
                         </View>
                     </View>
@@ -263,9 +256,11 @@ export default function InverterDetails({ navigation, route }) {
                     >
                         <Ionicons name="stats-chart" size={20} color="#E97451" />
                     </TouchableOpacity>
-                    <View className="bg-green-50 px-3 py-1 rounded-full border border-green-100 flex-row items-center">
-                        <PulsingIndicator colorClass="bg-green-500" />
-                        <Text className="text-green-700 text-xs font-bold uppercase tracking-wider">LIVE</Text>
+                    <View className={`${gridConnected === false ? "bg-red-50" : "bg-green-50"} px-3 py-1 rounded-full border ${gridConnected === false ? "border-red-100" : "border-green-100"} flex-row items-center`}>
+                        <PulsingIndicator colorClass={gridConnected === false ? "bg-red-500" : "bg-green-500"} />
+                        <Text className={`${gridConnected === false ? "text-red-700" : "text-green-700"} text-xs font-bold uppercase tracking-wider`}>
+                            {gridConnected === false ? "OFFLINE" : "LIVE"}
+                        </Text>
                     </View>
                 </View>
             </View>
@@ -312,9 +307,11 @@ export default function InverterDetails({ navigation, route }) {
                                         <Text className="text-white text-4xl font-black">{energyStats.today}</Text>
                                         <Text className="text-orange-100 text-sm font-bold ml-1">kWh</Text>
                                     </View>
-                                    <View className="flex-row items-center mt-1 bg-white/20 px-2 py-0.5 rounded-full">
-                                        <PulsingIndicator colorClass="bg-green-400" />
-                                        <Text className="text-white text-[9px] font-black uppercase">Live Update</Text>
+                                    <View className={`flex-row items-center mt-1 ${gridConnected === false ? "bg-white/10" : "bg-white/20"} px-2 py-0.5 rounded-full`}>
+                                        <PulsingIndicator colorClass={gridConnected === false ? "bg-red-400" : "bg-green-400"} />
+                                        <Text className="text-white text-[9px] font-black uppercase">
+                                            {gridConnected === false ? "Offline" : "Live Update"}
+                                        </Text>
                                     </View>
                                 </View>
                             </View>
@@ -346,23 +343,25 @@ export default function InverterDetails({ navigation, route }) {
 
                             <View className="flex-row justify-between items-center mb-0 px-1 relative z-10">
                                 <View>
-                                    <Text className="text-gray-900 text-lg font-black tracking-tight">Real-time 10s Power</Text>
+                                    <Text className="text-gray-900 text-lg font-black tracking-tight">Real-time </Text>
                                     <Text className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">Active Output</Text>
                                 </View>
-                                <View className="bg-green-50 px-3 py-1 rounded-full border border-green-100 flex-row items-center">
-                                    <PulsingIndicator colorClass="bg-green-500" />
-                                    <Text className="text-green-700 text-[9px] font-black uppercase tracking-widest">Online</Text>
+                                <View className={`${gridConnected === false ? "bg-red-50 border-red-100" : "bg-green-50 border-green-100"} px-3 py-1 rounded-full border flex-row items-center`}>
+                                    <PulsingIndicator colorClass={gridConnected === false ? "bg-red-500" : "bg-green-500"} />
+                                    <Text className={`${gridConnected === false ? "text-red-700" : "text-green-700"} text-[9px] font-black uppercase tracking-widest`}>
+                                        {gridConnected === false ? "Offline" : "Online"}
+                                    </Text>
                                 </View>
                             </View>
 
-                            <PowerGauge value={parseFloat(latestReading.power || 0)} max={5000} />
+                            <PowerGauge value={gridConnected === false ? 0 : parseFloat(latestReading.power || 0)} max={5000} />
                         </View>
 
                         {/* Secondary Metrics */}
                         <View className="flex-row flex-wrap justify-between mt-6">
                             <StatusCard
                                 title="Voltage"
-                                value={parseFloat(latestReading.voltage).toFixed(1)}
+                                value={gridConnected === false ? "0.0" : parseFloat(latestReading.voltage).toFixed(1)}
                                 unit="V"
                                 icon="flash-outline"
                                 color="#F59E0B"
@@ -370,7 +369,7 @@ export default function InverterDetails({ navigation, route }) {
                             />
                             <StatusCard
                                 title="Current"
-                                value={parseFloat(latestReading.current).toFixed(2)}
+                                value={gridConnected === false ? "0.00" : parseFloat(latestReading.current).toFixed(2)}
                                 unit="A"
                                 icon="pulse-outline"
                                 color="#3B82F6"
@@ -378,19 +377,19 @@ export default function InverterDetails({ navigation, route }) {
                             />
                             <StatusCard
                                 title="Temperature"
-                                value={latestReading.temperature}
-                                unit="°C"
+                                value={gridConnected === false ? "N/A" : latestReading.temperature}
+                                unit={gridConnected === false ? "" : "°C"}
                                 icon="thermometer-outline"
                                 color="#EF4444"
                                 bgColor="bg-red-100"
                             />
                             <StatusCard
                                 title="Grid Status"
-                                value={latestReading.grid_connected ? "ON" : "OFF"}
+                                value={gridConnected === null ? "..." : gridConnected ? "ON" : "OFF"}
                                 unit=""
-                                icon={latestReading.grid_connected ? "save-outline" : "alert-circle-outline"}
-                                color={latestReading.grid_connected ? "#10B981" : "#6B7280"}
-                                bgColor={latestReading.grid_connected ? "bg-green-100" : "bg-gray-100"}
+                                icon={gridConnected ? "save-outline" : "alert-circle-outline"}
+                                color={gridConnected ? "#10B981" : "#EF4444"}
+                                bgColor={gridConnected ? "bg-green-100" : "bg-red-100"}
                             />
                         </View>
 

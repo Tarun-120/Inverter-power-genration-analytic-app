@@ -29,6 +29,7 @@ export default function Home({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [totalGeneration, setTotalGeneration] = useState(0);
 
   // Modal State - Add Inverter
   const [modalVisible, setModalVisible] = useState(false);
@@ -76,9 +77,19 @@ export default function Home({ navigation }) {
     }
   }, [refreshing]);
 
+  const fetchSummary = useCallback(async () => {
+    try {
+      const response = await getData("/inverter/power-generation/user-summary/");
+      setTotalGeneration(response.total_energy_kwh || 0);
+    } catch (error) {
+      console.error("Error fetching summary:", error);
+    }
+  }, []);
+
   useEffect(() => {
     fetchInverters();
-  }, [fetchInverters]);
+    fetchSummary();
+  }, [fetchInverters, fetchSummary]);
 
   const fetchManufacturers = useCallback(async (search = "") => {
     try {
@@ -106,6 +117,7 @@ export default function Home({ navigation }) {
   const handleRefresh = () => {
     setRefreshing(true);
     fetchInverters();
+    fetchSummary();
   };
 
   const handleSearch = (text) => {
@@ -188,8 +200,10 @@ export default function Home({ navigation }) {
     );
   };
 
+  // ... useEffects ...
+
   const renderFixedHeader = () => (
-    <View className="bg-white pb-4 rounded-b-3xl shadow-sm">
+    <View className="bg-white pb-6 rounded-b-[36px] shadow-sm z-10">
       {/* Welcome & Logout */}
       <View className="px-5 pt-4 flex-row justify-between items-center mb-5">
         <View className="flex-row items-center">
@@ -201,12 +215,23 @@ export default function Home({ navigation }) {
             <Text className="text-base font-bold text-gray-800">Solar Admin</Text>
           </View>
         </View>
-        <TouchableOpacity
-          onPress={handleLogout}
-          className="bg-gray-50 p-2 rounded-full border border-gray-100"
-        >
-          <Ionicons name="log-out-outline" size={22} color="#EF4444" />
-        </TouchableOpacity>
+        <View className="flex-row items-center space-x-2">
+          <TouchableOpacity
+            onPress={() => navigation.navigate("PowerSummary")}
+            className="bg-orange-50 px-3 py-2 rounded-full border border-orange-100 flex-row items-center"
+          >
+            <Ionicons name="flash" size={18} color="#E97451" />
+            <Text className="text-orange-600 font-bold ml-1.5 text-xs">
+              {totalGeneration.toFixed(2)} kWh
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleLogout}
+            className="bg-gray-50 p-2 rounded-full border border-gray-100"
+          >
+            <Ionicons name="log-out-outline" size={22} color="#EF4444" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Title + Add Button */}

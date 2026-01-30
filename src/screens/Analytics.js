@@ -22,7 +22,7 @@ export default function Analytics({ navigation, route }) {
   const inverterName = params.inverterName || `Inverter ${inverterId}`;
   const serialNumber = params.serialNumber || null;
 
-  const [activeTab, setActiveTab] = useState("hourly");
+  const [activeTab, setActiveTab] = useState(params.initialTimeframe || "hourly");
 
   return (
     <SafeAreaView className="flex-1 bg-gray-50">
@@ -97,11 +97,11 @@ export default function Analytics({ navigation, route }) {
       ) : activeTab === "daily" ? (
         <DailyAnalytics inverterId={inverterId} serialNumber={serialNumber} />
       ) : activeTab === "weekly" ? (
-        <WeeklyAnalytics inverterId={inverterId} inverterName={inverterName} />
+        <WeeklyAnalytics inverterId={inverterId} inverterName={inverterName} serialNumber={serialNumber} />
       ) : activeTab === "monthly" ? (
-        <MonthlyAnalytics inverterId={inverterId} />
+        <MonthlyAnalytics inverterId={inverterId} serialNumber={serialNumber} />
       ) : (
-        <YearlyAnalytics inverterId={inverterId} />
+        <YearlyAnalytics inverterId={inverterId} serialNumber={serialNumber} />
       )}
     </SafeAreaView>
   );

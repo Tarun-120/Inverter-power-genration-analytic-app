@@ -6,6 +6,7 @@ import {
     ScrollView,
     ActivityIndicator,
     Dimensions,
+    RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BarChart } from "react-native-chart-kit";
@@ -16,11 +17,12 @@ const { width } = Dimensions.get("window");
 
 export default function HourlyAnalytics({ inverterId, serialNumber }) {
     const [loading, setLoading] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
     const [hourlyData, setHourlyData] = useState(null);
     const [error, setError] = useState(null);
 
-    const fetchHourlyData = useCallback(async () => {
-        setLoading(true);
+    const fetchHourlyData = useCallback(async (isRefreshing = false) => {
+        if (!isRefreshing) setLoading(true);
         setError(null);
         try {
             const endpoint = `/inverter/power-generation/analytics/?hours=24&inverter=${inverterId}`;
@@ -42,8 +44,14 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
             setError(err.message || "Failed to fetch hourly data");
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     }, [inverterId, serialNumber]);
+
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
+        fetchHourlyData(true);
+    }, [fetchHourlyData]);
 
     useEffect(() => {
         fetchHourlyData();
@@ -77,16 +85,16 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
         };
     }, [hourlyData]);
 
-    if (loading) {
+    if (loading && !hourlyData) {
         return (
             <View className="h-80 justify-center items-center">
-                <ActivityIndicator size="large" color="#E97451" />
+                <ActivityIndicator size="large" color="#f97316" />
                 <Text className="text-gray-400 mt-4 text-sm font-bold tracking-widest uppercase">Fetching Data...</Text>
             </View>
         );
     }
 
-    if (error) {
+    if (error && !hourlyData) {
         return (
             <View className="bg-white p-8 rounded-[40px] border border-red-50 items-center shadow-xl shadow-red-100/20">
                 <View className="w-20 h-20 bg-red-50 rounded-full items-center justify-center mb-6">
@@ -94,7 +102,7 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
                 </View>
                 <Text className="text-gray-900 font-black text-xl mb-2 text-center">Service Unavailable</Text>
                 <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error}</Text>
-                <TouchableOpacity onPress={fetchHourlyData} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
+                <TouchableOpacity onPress={() => fetchHourlyData()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
                     <Text className="text-white font-black uppercase tracking-widest">Retry Connection</Text>
                 </TouchableOpacity>
             </View>
@@ -104,13 +112,20 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
     const { total_energy, average_energy, max_energy, min_energy } = hourlyData?.summary || {};
 
     return (
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20 }}>
+        <ScrollView
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 20 }}
+            refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#f97316"]} />
+            }
+        >
             {/* Summary Cards */}
             <View className="flex-row flex-wrap justify-between mb-6">
                 <View className="w-[48%] bg-white rounded-3xl p-4 shadow-sm border border-gray-100 mb-4">
                     <View className="flex-row items-center mb-2">
                         <View className="w-10 h-10 bg-orange-100 rounded-2xl items-center justify-center mr-3">
-                            <Ionicons name="flash" size={20} color="#E97451" />
+                            <Ionicons name="flash" size={20} color="#f97316" />
                         </View>
                         <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest">Total</Text>
                     </View>
@@ -170,7 +185,7 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
                             backgroundGradientFrom: "#ffffff",
                             backgroundGradientTo: "#ffffff",
                             decimalPlaces: 2,
-                            color: (opacity = 1) => `rgba(233, 116, 81, ${opacity})`,
+                            color: (opacity = 1) => `rgba(249, 115, 22, ${opacity})`,
                             labelColor: (opacity = 1) => `rgba(107, 114, 128, ${opacity})`,
                             barPercentage: 0.7,
                             propsForLabels: { fontSize: 9, fontWeight: "bold" },

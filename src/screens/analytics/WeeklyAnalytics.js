@@ -5,14 +5,16 @@ import {
     TouchableOpacity,
     ScrollView,
     ActivityIndicator,
+    RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { format, subDays } from "date-fns";
 import { LinearGradient } from 'expo-linear-gradient';
 import { getData } from "../../api/apis";
 
-export default function WeeklyAnalytics({ inverterId, inverterName }) {
+export default function WeeklyAnalytics({ inverterId, inverterName, serialNumber }) {
     const [loading, setLoading] = useState(false);
+    const [refreshing, setRefreshing] = useState(false);
     const [weeklyEnergy, setWeeklyEnergy] = useState(null);
     const [error, setError] = useState(null);
     const [selectedDate, setSelectedDate] = useState(new Date());
@@ -33,13 +35,13 @@ export default function WeeklyAnalytics({ inverterId, inverterName }) {
         setSelectedDate(newDate);
     };
 
-    const fetchWeeklyEnergy = useCallback(async () => {
+    const fetchWeeklyEnergy = useCallback(async (isRefreshing = false) => {
         if (!inverterId) {
             setError("No inverter ID provided");
             return;
         }
 
-        setLoading(true);
+        if (!isRefreshing) setLoading(true);
         setError(null);
         try {
             const startDate = subDays(selectedDate, 6);
@@ -55,28 +57,32 @@ export default function WeeklyAnalytics({ inverterId, inverterName }) {
             }
         } catch (err) {
             console.error("Weekly Energy Fetch Error:", err);
-            // On Android, errors can be more descriptive if we capture the message properly
-            const errorMessage = err.message || "Failed to fetch weekly energy data";
-            setError(errorMessage);
+            setError(err.message || "Failed to fetch weekly energy data");
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
     }, [inverterId, selectedDate]);
+
+    const onRefresh = useCallback(() => {
+        setRefreshing(true);
+        fetchWeeklyEnergy(true);
+    }, [fetchWeeklyEnergy]);
 
     useEffect(() => {
         fetchWeeklyEnergy();
     }, [fetchWeeklyEnergy]);
 
-    if (loading) {
+    if (loading && weeklyEnergy === null) {
         return (
             <View className="h-80 justify-center items-center">
-                <ActivityIndicator size="large" color="#E97451" />
+                <ActivityIndicator size="large" color="#f97316" />
                 <Text className="text-gray-400 mt-4 text-sm font-bold tracking-widest uppercase">Fetching Data...</Text>
             </View>
         );
     }
 
-    if (error) {
+    if (error && weeklyEnergy === null) {
         return (
             <View className="bg-white p-8 rounded-[40px] border border-red-50 items-center shadow-xl shadow-red-100/20">
                 <View className="w-20 h-20 bg-red-50 rounded-full items-center justify-center mb-6">
@@ -84,7 +90,7 @@ export default function WeeklyAnalytics({ inverterId, inverterName }) {
                 </View>
                 <Text className="text-gray-900 font-black text-xl mb-2 text-center">Service Unavailable</Text>
                 <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error}</Text>
-                <TouchableOpacity onPress={fetchWeeklyEnergy} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
+                <TouchableOpacity onPress={() => fetchWeeklyEnergy()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
                     <Text className="text-white font-black uppercase tracking-widest">Retry Connection</Text>
                 </TouchableOpacity>
             </View>
@@ -92,7 +98,14 @@ export default function WeeklyAnalytics({ inverterId, inverterName }) {
     }
 
     return (
-        <ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20 }}>
+        <ScrollView
+            className="flex-1"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ padding: 20 }}
+            refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#f97316"]} />
+            }
+        >
             {/* Date Navigation */}
             <View className="mb-6 flex-row items-center justify-between">
                 <View className="flex-1">
@@ -175,7 +188,7 @@ export default function WeeklyAnalytics({ inverterId, inverterName }) {
                     <View className="flex-row items-center">
                         <Ionicons name="sync-outline" size={16} color="#64748B" />
                         <Text className="text-gray-600 text-sm ml-2 flex-1">
-                            Data synced from inverter meter
+                            Data synced on refresh
                         </Text>
                     </View>
                 </View>
