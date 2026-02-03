@@ -9,14 +9,16 @@
             "distribution": "internal"
         },
         "preview": {
+            "channel": "preview",
             "android": {
                 "buildType": "apk"
             },
-            "env": {
-                "EXPO_PUBLIC_API_URL": "http://13.201.114.43/api/"
-            }
+            "distribution": "internal",
+            "developmentClient": false
         },
-        "production": {}
+        "production": {
+            "channel": "production"
+        }
     },
     "submit": {
         "production": {}

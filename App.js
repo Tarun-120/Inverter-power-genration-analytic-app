@@ -1,12 +1,33 @@
 import "./global.css";
 import "react-native-gesture-handler";
-import React from "react";
+import React, { useEffect } from "react";
+import { View, Text } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import * as Updates from "expo-updates";
 import AppNavigator from "./src/navigation/AppNavigator";
 
 export default function App() {
   console.log("App.js: Initializing navigation flow...");
+
+  useEffect(() => {
+    async function checkAndApplyUpdate() {
+      if (__DEV__) return; // Skip update check in development mode
+
+      try {
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch (error) {
+        console.log("Error checking for updates:", error);
+      }
+    }
+
+    checkAndApplyUpdate();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <NavigationContainer>
@@ -40,5 +61,3 @@ class ErrorBoundary extends React.Component {
     return this.props.children;
   }
 }
-
-import { View, Text } from "react-native";

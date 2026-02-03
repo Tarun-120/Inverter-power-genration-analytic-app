@@ -87,13 +87,24 @@ const PowerGauge = React.memo(({ value, max = 5000 }) => {
                     </G>
                 </Svg>
 
-                <View className="absolute bottom-1 left-0 right-0 items-center">
-                    <Text className="text-2xl font-black text-gray-900 tracking-tight">
-                        {Math.round(value)}
+                <View className="absolute bottom-1 left-0 right-0 items-center justify-center">
+                    <Text
+                        className="text-2xl font-black text-gray-900 tracking-tight text-center"
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={{ width: size * 0.8 }}
+                    >
+                        {parseFloat(value).toFixed(0)}
                     </Text>
                     <Text className="text-[6px] font-black text-gray-400 uppercase tracking-[0.1em] -mt-1 text-center px-2">
                         Power Generation (W)
                     </Text>
+                </View>
+
+                {/* Scale Labels */}
+                <View className="absolute flex-row justify-between w-full px-0" style={{ top: center + 5 }}>
+                    <Text className="text-[9px] mt-2 ml-3 font-black text-gray-500">0 W</Text>
+                    <Text className="text-[9px] mt-2 font-black text-gray-500">3000 W</Text>
                 </View>
             </View>
         </View>
