@@ -16,6 +16,7 @@ import Svg, { Path, G, Circle } from "react-native-svg";
 import Animated, { useAnimatedProps, useSharedValue, withSpring, interpolateColor, useAnimatedStyle, withRepeat, withTiming, interpolate } from "react-native-reanimated";
 import { getData } from "../api/apis";
 import { format } from "date-fns";
+import { width as SCREEN_WIDTH, normalize, isSmallDevice } from "../utils/responsive";
 
 const { width } = Dimensions.get("window");
 
@@ -23,7 +24,7 @@ const { width } = Dimensions.get("window");
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const PowerGauge = React.memo(({ value, max = 5000 }) => {
-    const size = 180;
+    const size = SCREEN_WIDTH * (isSmallDevice ? 0.45 : 0.48);
     const center = size / 2;
     const radius = size * 0.4;
     const strokeWidth = 24; // Increased from 18 for better visibility
@@ -31,11 +32,14 @@ const PowerGauge = React.memo(({ value, max = 5000 }) => {
     const animatedValue = useSharedValue(0);
 
     useEffect(() => {
-        animatedValue.value = withSpring(Math.min(value / max, 1), {
-            damping: 25,
-            stiffness: 70,
-            mass: 0.8,
-        });
+        const targetValue = Math.min(value / max, 1);
+        if (animatedValue.value !== targetValue) {
+            animatedValue.value = withSpring(targetValue, {
+                damping: 25,
+                stiffness: 70,
+                mass: 0.8,
+            });
+        }
     }, [value, max]);
 
     const animatedProps = useAnimatedProps(() => {
@@ -84,11 +88,11 @@ const PowerGauge = React.memo(({ value, max = 5000 }) => {
                 </Svg>
 
                 <View className="absolute bottom-1 left-0 right-0 items-center">
-                    <Text className="text-3xl font-black text-gray-900 tracking-tight">
+                    <Text className="text-2xl font-black text-gray-900 tracking-tight">
                         {Math.round(value)}
                     </Text>
-                    <Text className="text-[7px] font-black text-gray-400 uppercase tracking-[0.2em] -mt-1">
-                        current genration (W)
+                    <Text className="text-[6px] font-black text-gray-400 uppercase tracking-[0.1em] -mt-1 text-center px-2">
+                        Power Generation (W)
                     </Text>
                 </View>
             </View>
@@ -103,17 +107,27 @@ export default function InverterDetails({ navigation, route }) {
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [lastUpdated, setLastUpdated] = useState(null);
+    const [gridConnected, setGridConnected] = useState(null);
+
+    const fetchGridStatus = useCallback(async () => {
+        try {
+            const response = await getData(`/inverter/inverters/${inverterId}/grid_status/`);
+            setGridConnected(response.grid_connected);
+        } catch (error) {
+            console.error(`Error fetching grid status for inverter ${inverterId}:`, error);
+        }
+    }, [inverterId]);
 
     const fetchGenerationData = useCallback(async () => {
         try {
             if (!refreshing && generationData.length === 0) setLoading(true);
 
+            fetchGridStatus(); // Fetch live status alongside data
+
             const today = new Date().toISOString().split("T")[0];
             const response = await getData(`/inverter/inverter-data/?date=${today}&inverter=${inverterId}`);
 
             let allData = response.results || (Array.isArray(response) ? response : []);
-            // Filter is technically redundant if server filters, but good for safety.
-            // Using loose equality to handle string/number mismatch.
             const filtered = allData.filter((item) => item.inverter == inverterId);
             filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
@@ -125,7 +139,7 @@ export default function InverterDetails({ navigation, route }) {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [inverterId, refreshing, generationData.length]);
+    }, [inverterId, refreshing, generationData.length, fetchGridStatus]);
 
     useEffect(() => {
         fetchGenerationData();
@@ -162,44 +176,27 @@ export default function InverterDetails({ navigation, route }) {
 
     // Calculate Today's and Last Weekly Energy
     const [energyStats, setEnergyStats] = useState({ today: "0.00", weekly: "0.00" });
-    const historyCache = useRef({}); // Cache for days 1-6
 
     const fetchEnergyStats = useCallback(async () => {
         try {
-            const getDayData = async (dateOffset) => {
-                const date = new Date();
-                date.setDate(date.getDate() - dateOffset);
-                const dateStr = date.toISOString().split("T")[0];
+            const today = new Date();
+            const todayStr = today.toISOString().split("T")[0];
+            const startDate = new Date();
+            startDate.setDate(startDate.getDate() - 6);
+            const startDateStr = startDate.toISOString().split("T")[0];
 
-                // Return cache if available
-                if (historyCache.current[dateStr] !== undefined) {
-                    return historyCache.current[dateStr];
-                }
+            // Fetch weekly energy from the same endpoint used in WeeklyAnalytics
+            const weeklyResponse = await getData(`/inverter/inverters/${inverterId}/weekly_energy/?start_date=${startDateStr}`);
 
-                const response = await getData(`/inverter/inverter-data/?date=${dateStr}&inverter=${inverterId}`);
-                const allData = response.results || (Array.isArray(response) ? response : []);
-                const filtered = allData.filter((item) => item.inverter == inverterId);
-                const sumPower = filtered.reduce((acc, curr) => acc + (parseFloat(curr.power) || 0), 0);
-                const kwh = (sumPower * 10) / 3600000;
-
-                historyCache.current[dateStr] = kwh;
-                return kwh;
-            };
-
+            // Calculate today's energy from current generation data
             const todayKwh = (generationData.reduce((acc, curr) => acc + (parseFloat(curr.power) || 0), 0) * 10) / 3600000;
-
-            // Parallel fetch historical days
-            const historicalDaysPromises = Array.from({ length: 6 }, (_, i) => getDayData(i + 1));
-            const historicalKwhs = await Promise.all(historicalDaysPromises);
-
-            const weeklySum = todayKwh + historicalKwhs.reduce((sum, val) => sum + val, 0);
 
             setEnergyStats({
                 today: todayKwh.toFixed(2),
-                weekly: weeklySum.toFixed(2)
+                weekly: (weeklyResponse?.total_energy || 0).toFixed(2)
             });
         } catch (error) {
-            console.error("Error calculating energy stats:", error);
+            console.error("Error fetching energy stats:", error);
         }
     }, [inverterId, generationData]);
 
@@ -223,14 +220,14 @@ export default function InverterDetails({ navigation, route }) {
     };
 
     const StatusCard = ({ title, value, unit, icon, color, bgColor }) => (
-        <View className="flex-1 bg-white p-4 rounded-3xl shadow-sm border border-gray-100 mx-1 mb-4" style={{ minWidth: "45%" }}>
-            <View className={`w-12 h-12 rounded-2xl justify-center items-center mb-3 ${bgColor} border border-white`}>
-                <Ionicons name={icon} size={22} color={color} />
+        <View className="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 mb-3" style={{ width: (SCREEN_WIDTH - 48) / 2 }}>
+            <View className={`w-10 h-10 rounded-xl justify-center items-center mb-2 ${bgColor} border border-white`}>
+                <Ionicons name={icon} size={20} color={color} />
             </View>
-            <Text className="text-gray-400 text-[10px] font-black uppercase tracking-widest mb-1">{title}</Text>
+            <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest mb-1">{title}</Text>
             <View className="flex-row items-baseline">
-                <Text className="text-2xl font-black text-gray-900 leading-none">{value}</Text>
-                <Text className="text-xs font-bold text-gray-400 ml-1">{unit}</Text>
+                <Text className="text-xl font-black text-gray-900 leading-none">{value}</Text>
+                <Text className="text-[10px] font-bold text-gray-400 ml-1">{unit}</Text>
             </View>
         </View>
     );
@@ -240,32 +237,34 @@ export default function InverterDetails({ navigation, route }) {
             <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
             {/* Header */}
-            <View className="px-5 py-4 bg-white border-b border-gray-100 flex-row justify-between items-center shadow-sm z-10">
-                <View className="flex-row items-center">
-                    <TouchableOpacity onPress={() => navigation.goBack()} className="mr-4 p-2 -ml-2 rounded-full active:bg-gray-100">
-                        <Ionicons name="arrow-back" size={24} color="#1F2937" />
+            <View className="px-5 py-4 bg-white border-b border-gray-100 flex-row items-center justify-between shadow-sm z-10">
+                <View className="flex-row items-center flex-1 mr-2">
+                    <TouchableOpacity onPress={() => navigation.goBack()} className="mr-3 p-2 -ml-2 rounded-full active:bg-gray-100">
+                        <Ionicons name="arrow-back" size={22} color="#1F2937" />
                     </TouchableOpacity>
-                    <View>
-                        <Text className="text-xl font-bold text-gray-900">{inverterName || "Inverter Monitor"}</Text>
+                    <View className="flex-1">
+                        <Text className="text-lg font-bold text-gray-900" numberOfLines={1}>{inverterName || "Inverter Monitor"}</Text>
                         <View className="flex-row items-center mt-0.5">
-                            <View className={`w-2 h-2 rounded-full mr-2 ${latestReading?.grid_connected ? "bg-green-500" : "bg-red-500"}`} />
-                            <Text className="text-xs text-gray-500 font-medium">
-                                ID: {inverterId} • {latestReading?.grid_connected ? "Grid Connected" : "Disconnected"}
+                            <View className={`w-1.5 h-1.5 rounded-full mr-1.5 ${gridConnected === null ? "bg-gray-400" : gridConnected ? "bg-green-500" : "bg-red-500"}`} />
+                            <Text className="text-[10px] text-gray-500 font-medium" numberOfLines={1}>
+                                ID: {inverterId} • {gridConnected === null ? "..." : gridConnected ? "Connected" : "Offline"}
                             </Text>
                         </View>
                     </View>
                 </View>
 
-                <View className="flex-row items-center">
+                <View className="flex-row items-center shrink-0">
                     <TouchableOpacity
                         onPress={() => navigation.navigate("Analytics", { inverterId, inverterName, serialNumber })}
-                        className="bg-orange-50 p-2 rounded-full border border-orange-100 mr-2"
+                        className="bg-orange-50 p-1.5 rounded-full border border-orange-100 mr-2"
                     >
-                        <Ionicons name="stats-chart" size={20} color="#E97451" />
+                        <Ionicons name="stats-chart" size={18} color="#E97451" />
                     </TouchableOpacity>
-                    <View className="bg-green-50 px-3 py-1 rounded-full border border-green-100 flex-row items-center">
-                        <PulsingIndicator colorClass="bg-green-500" />
-                        <Text className="text-green-700 text-xs font-bold uppercase tracking-wider">LIVE</Text>
+                    <View className={`${gridConnected === false ? "bg-red-50" : "bg-green-50"} px-2 py-1 rounded-full border ${gridConnected === false ? "border-red-100" : "border-green-100"} flex-row items-center`}>
+                        <PulsingIndicator colorClass={gridConnected === false ? "bg-red-500" : "bg-green-500"} />
+                        <Text className={`${gridConnected === false ? "text-red-700" : "text-green-700"} text-[10px] font-bold uppercase tracking-wider`}>
+                            {gridConnected === false ? "OFFLINE" : "LIVE"}
+                        </Text>
                     </View>
                 </View>
             </View>
@@ -309,31 +308,33 @@ export default function InverterDetails({ navigation, route }) {
                                 </View>
                                 <View className="items-end">
                                     <View className="flex-row items-baseline">
-                                        <Text className="text-white text-4xl font-black">{energyStats.today}</Text>
-                                        <Text className="text-orange-100 text-sm font-bold ml-1">kWh</Text>
+                                        <Text className="text-white text-3xl font-black">{energyStats.today}</Text>
+                                        <Text className="text-orange-100 text-xs font-bold ml-1">kWh</Text>
                                     </View>
-                                    <View className="flex-row items-center mt-1 bg-white/20 px-2 py-0.5 rounded-full">
-                                        <PulsingIndicator colorClass="bg-green-400" />
-                                        <Text className="text-white text-[9px] font-black uppercase">Live Update</Text>
+                                    <View className={`flex-row items-center mt-1 ${gridConnected === false ? "bg-white/10" : "bg-white/20"} px-2 py-0.5 rounded-full`}>
+                                        <PulsingIndicator colorClass={gridConnected === false ? "bg-red-400" : "bg-green-400"} />
+                                        <Text className="text-white text-[8px] font-black uppercase">
+                                            {gridConnected === false ? "Offline" : "Live Update"}
+                                        </Text>
                                     </View>
                                 </View>
                             </View>
 
-                            <View className="h-[1px] bg-white/20 mb-5" />
+                            <View className="h-[1px] bg-white/20 my-4" />
 
                             <View className="flex-row justify-between items-end">
                                 <View>
-                                    <View className="flex-row items-center mb-1.5">
-                                        <Text className="text-orange-100 text-[10px] font-black uppercase tracking-widest">1 Week Generation</Text>
-                                        <Ionicons name="chevron-forward" size={12} color="rgba(255,255,255,0.5)" className="ml-1" />
+                                    <View className="flex-row items-center mb-1">
+                                        <Text className="text-orange-100 text-[9px] font-black uppercase tracking-widest">1 Week Generation</Text>
+                                        <Ionicons name="chevron-forward" size={10} color="rgba(255,255,255,0.5)" className="ml-1" />
                                     </View>
                                     <View className="flex-row items-baseline">
-                                        <Text className="text-white text-2xl font-black">{energyStats.weekly}</Text>
-                                        <Text className="text-orange-100 text-xs font-bold ml-1.5">kWh</Text>
+                                        <Text className="text-white text-xl font-black">{energyStats.weekly}</Text>
+                                        <Text className="text-orange-100 text-[10px] font-bold ml-1">kWh</Text>
                                     </View>
                                 </View>
-                                <View className="bg-white/10 p-2 rounded-2xl">
-                                    <MaterialCommunityIcons name="lightning-bolt-outline" size={24} color="white" />
+                                <View className="bg-white/10 p-1.5 rounded-xl">
+                                    <MaterialCommunityIcons name="lightning-bolt-outline" size={20} color="white" />
                                 </View>
                             </View>
                         </TouchableOpacity>
@@ -346,23 +347,25 @@ export default function InverterDetails({ navigation, route }) {
 
                             <View className="flex-row justify-between items-center mb-0 px-1 relative z-10">
                                 <View>
-                                    <Text className="text-gray-900 text-lg font-black tracking-tight">Real-time 10s Power</Text>
+                                    <Text className="text-gray-900 text-lg font-black tracking-tight">Real-time </Text>
                                     <Text className="text-[9px] text-gray-400 font-bold uppercase tracking-widest">Active Output</Text>
                                 </View>
-                                <View className="bg-green-50 px-3 py-1 rounded-full border border-green-100 flex-row items-center">
-                                    <PulsingIndicator colorClass="bg-green-500" />
-                                    <Text className="text-green-700 text-[9px] font-black uppercase tracking-widest">Online</Text>
+                                <View className={`${gridConnected === false ? "bg-red-50 border-red-100" : "bg-green-50 border-green-100"} px-3 py-1 rounded-full border flex-row items-center`}>
+                                    <PulsingIndicator colorClass={gridConnected === false ? "bg-red-500" : "bg-green-500"} />
+                                    <Text className={`${gridConnected === false ? "text-red-700" : "text-green-700"} text-[9px] font-black uppercase tracking-widest`}>
+                                        {gridConnected === false ? "Offline" : "Online"}
+                                    </Text>
                                 </View>
                             </View>
 
-                            <PowerGauge value={parseFloat(latestReading.power || 0)} max={5000} />
+                            <PowerGauge value={gridConnected === false ? 0 : parseFloat(latestReading.power || 0)} max={3000} />
                         </View>
 
                         {/* Secondary Metrics */}
                         <View className="flex-row flex-wrap justify-between mt-6">
                             <StatusCard
                                 title="Voltage"
-                                value={parseFloat(latestReading.voltage).toFixed(1)}
+                                value={gridConnected === false ? "0.0" : parseFloat(latestReading.voltage).toFixed(1)}
                                 unit="V"
                                 icon="flash-outline"
                                 color="#F59E0B"
@@ -370,7 +373,7 @@ export default function InverterDetails({ navigation, route }) {
                             />
                             <StatusCard
                                 title="Current"
-                                value={parseFloat(latestReading.current).toFixed(2)}
+                                value={gridConnected === false ? "0.00" : parseFloat(latestReading.current).toFixed(2)}
                                 unit="A"
                                 icon="pulse-outline"
                                 color="#3B82F6"
@@ -378,19 +381,19 @@ export default function InverterDetails({ navigation, route }) {
                             />
                             <StatusCard
                                 title="Temperature"
-                                value={latestReading.temperature}
-                                unit="°C"
+                                value={gridConnected === false ? "N/A" : latestReading.temperature}
+                                unit={gridConnected === false ? "" : "°C"}
                                 icon="thermometer-outline"
                                 color="#EF4444"
                                 bgColor="bg-red-100"
                             />
                             <StatusCard
                                 title="Grid Status"
-                                value={latestReading.grid_connected ? "ON" : "OFF"}
+                                value={gridConnected === null ? "..." : gridConnected ? "ON" : "OFF"}
                                 unit=""
-                                icon={latestReading.grid_connected ? "save-outline" : "alert-circle-outline"}
-                                color={latestReading.grid_connected ? "#10B981" : "#6B7280"}
-                                bgColor={latestReading.grid_connected ? "bg-green-100" : "bg-gray-100"}
+                                icon={gridConnected ? "save-outline" : "alert-circle-outline"}
+                                color={gridConnected ? "#10B981" : "#EF4444"}
+                                bgColor={gridConnected ? "bg-green-100" : "bg-red-100"}
                             />
                         </View>
 
