@@ -541,6 +541,15 @@ export default function Home({ navigation }) {
           <Text className="text-white font-medium ml-3 flex-1">{toast.message}</Text>
         </View>
       )}
+
+      {/* Floating Chatbot Button */}
+      <TouchableOpacity
+        onPress={() => navigation.navigate("Chatbot")}
+        className="absolute bottom-6 right-6 w-14 h-14 bg-orange-500 rounded-full items-center justify-center shadow-xl z-50 active:scale-95"
+      >
+        <Ionicons name="chatbubble-ellipses" size={28} color="white" />
+        <View className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
