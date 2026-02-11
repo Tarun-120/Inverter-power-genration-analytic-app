@@ -13,7 +13,11 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Allow $(PRODUCT_NAME) to use speech recognition.",
+        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,32 +25,27 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.tas_306.inverterApp"
+      "package": "com.tas_306.inverterApp",
+      "permissions": [
+        "RECORD_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/a5023981-7e0d-4bd6-a81f-46145dcb3eeb"
     },
     "runtimeVersion": {
       "policy": "sdkVersion"
     },
     "plugins": [
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ],
-      "expo-font"
+      "expo-font",
+      "expo-speech-recognition"
     ],
     "extra": {
       "eas": {
-        "projectId": "a5023981-7e0d-4bd6-a81f-46145dcb3eeb"
+        "projectId": "61181f54-9bbb-4f03-a539-2229463aeca3"
       }
-    }
+    },
+    "owner": "task_308"
   }
 }
