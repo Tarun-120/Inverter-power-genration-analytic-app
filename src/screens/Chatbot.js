@@ -13,14 +13,17 @@ import {
     StyleSheet,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { postData } from "../api/apis";
+import { format } from "date-fns";
 
 export default function Chatbot({ navigation }) {
     const [messages, setMessages] = useState([
         {
             id: "1",
             text: "Hello! I'm your Solar AI Assistant. How can I help you today?",
+            translatedText: "नमस्ते! मैं आपका सोलर एआई सहायक हूं। आज मैं आपकी क्या मदद कर सकता हूं?",
+            showTranslated: false,
             sender: "bot",
             timestamp: new Date(),
         },
@@ -37,6 +40,8 @@ export default function Chatbot({ navigation }) {
             text: inputText.trim(),
             sender: "user",
             timestamp: new Date(),
+            translatedText: null,
+            showTranslated: false,
         };
 
         setMessages((prev) => [...prev, userMessage]);
@@ -52,6 +57,8 @@ export default function Chatbot({ navigation }) {
             const botMessage = {
                 id: (Date.now() + 1).toString(),
                 text: response.reply || "Sorry, I couldn't understand that. Could you please rephrase?",
+                translatedText: null,
+                showTranslated: false,
                 sender: "bot",
                 timestamp: new Date(),
             };
@@ -62,12 +69,52 @@ export default function Chatbot({ navigation }) {
             const errorMessage = {
                 id: (Date.now() + 1).toString(),
                 text: "Oops! My solar panels are a bit clouded right now. Please try again later.",
+                translatedText: null,
+                showTranslated: false,
                 sender: "bot",
                 timestamp: new Date(),
             };
             setMessages((prev) => [...prev, errorMessage]);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleTranslate = async (messageId, text) => {
+        const messageIndex = messages.findIndex(m => m.id === messageId);
+        if (messageIndex === -1) return;
+
+        const message = messages[messageIndex];
+
+        if (message.translatedText) {
+            const newMessages = [...messages];
+            newMessages[messageIndex] = { ...message, showTranslated: !message.showTranslated };
+            setMessages(newMessages);
+            return;
+        }
+
+        try {
+            const targetLang = "hi";
+            const response = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${targetLang}&dt=t&q=${encodeURIComponent(text)}`);
+            const data = await response.json();
+            const translated = data[0].map(item => item[0]).join('');
+
+            const newMessages = [...messages];
+            newMessages[messageIndex] = {
+                ...message,
+                translatedText: translated,
+                showTranslated: true
+            };
+            setMessages(newMessages);
+        } catch (error) {
+            console.error("Translation Error:", error);
+            const newMessages = [...messages];
+            newMessages[messageIndex] = {
+                ...message,
+                translatedText: text + " (Hindi Translation Unavailable)",
+                showTranslated: true
+            };
+            setMessages(newMessages);
         }
     };
 
@@ -88,14 +135,25 @@ export default function Chatbot({ navigation }) {
                     ]}
                 >
                     <Text style={[styles.messageText, isBot ? styles.botText : styles.userText]}>
-                        {item.text}
+                        {item.showTranslated ? item.translatedText : item.text}
                     </Text>
-                    <Text style={[styles.timestamp, isBot ? styles.botTimestamp : styles.userTimestamp]}>
-                        {item.timestamp.toLocaleTimeString([], {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                        })}
-                    </Text>
+                    <View style={styles.messageFooter}>
+                        <Text style={[styles.timestamp, isBot ? styles.botTimestamp : styles.userTimestamp]}>
+                            {format(item.timestamp, "hh:mm a")}
+                        </Text>
+                        {isBot && (
+                            <TouchableOpacity
+                                onPress={() => handleTranslate(item.id, item.text)}
+                                style={styles.translateIcon}
+                            >
+                                <MaterialIcons
+                                    name="translate"
+                                    size={14}
+                                    color={item.showTranslated ? "#E97451" : "#9CA3AF"}
+                                />
+                            </TouchableOpacity>
+                        )}
+                    </View>
                 </View>
             </View>
         );
@@ -305,6 +363,16 @@ const styles = StyleSheet.create({
     },
     userTimestamp: {
         color: "#FEEBE3",
+    },
+    messageFooter: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginTop: 4,
+    },
+    translateIcon: {
+        marginLeft: 8,
+        padding: 2,
     },
     loadingContainer: {
         paddingHorizontal: 20,

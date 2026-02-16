@@ -19,18 +19,43 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import { width, normalize, isSmallDevice } from "../utils/responsive";
+import { normalize, isSmallDevice } from "../utils/responsive";
 import { getData, postData } from "../api/apis";
+import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '../api/QueryKeys';
 import InverterCard from "../components/InverterCard"; // Make sure this path is correct
 
 export default function Home({ navigation }) {
 
-  const [inverters, setInverters] = useState([]);
+  // TanStack Query for Inverters
+  const {
+    data: inverterData,
+    isLoading: loading,
+    refetch: fetchInverters,
+    isRefetching: refreshing
+  } = useQuery({
+    queryKey: QUERY_KEYS.INVERTERS,
+    queryFn: () => getData("/inverter/inverters/"),
+  });
+
+  const inverters = inverterData?.results || (Array.isArray(inverterData) ? inverterData : []);
+
+  // TanStack Query for Summary
+  const { data: summaryData, refetch: fetchSummary } = useQuery({
+    queryKey: QUERY_KEYS.USER_SUMMARY,
+    queryFn: () => getData("/inverter/power-generation/user-summary/"),
+  });
+
   const [filteredInverters, setFilteredInverters] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [totalGeneration, setTotalGeneration] = useState(0);
+  const totalGeneration = summaryData?.total_energy_kwh || 0;
+  const totalInverters = inverterData?.count || inverters.length;
+
+  useEffect(() => {
+    if (inverters) {
+      setFilteredInverters(inverters);
+    }
+  }, [inverters]);
 
   // Modal State - Add Inverter
   const [modalVisible, setModalVisible] = useState(false);
@@ -62,35 +87,8 @@ export default function Home({ navigation }) {
     }, 3000);
   };
 
-  const fetchInverters = useCallback(async () => {
-    try {
-      if (!refreshing) setLoading(true);
-      const response = await getData("/inverter/inverters/");
-      const data = response.results || (Array.isArray(response) ? response : []);
-      setInverters(data);
-      setFilteredInverters(data);
-    } catch (error) {
-      console.error("Error fetching inverters:", error);
-      showToast("Failed to load inverters", "error");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [refreshing]);
-
-  const fetchSummary = useCallback(async () => {
-    try {
-      const response = await getData("/inverter/power-generation/user-summary/");
-      setTotalGeneration(response.total_energy_kwh || 0);
-    } catch (error) {
-      console.error("Error fetching summary:", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchInverters();
-    fetchSummary();
-  }, [fetchInverters, fetchSummary]);
+  // Manual state-based functions removed in favor of useQuery
+  // fetchInverters and fetchSummary are now provided by useQuery hooks above
 
   const fetchManufacturers = useCallback(async (search = "") => {
     try {
@@ -240,7 +238,7 @@ export default function Home({ navigation }) {
         <View>
           <Text className="text-xl font-bold text-gray-900">My Plants</Text>
           <Text className="text-[10px] text-gray-500 mt-0.5">
-            Active Systems: {inverters.length}
+            Total Inverters: {totalInverters}
           </Text>
         </View>
         <TouchableOpacity

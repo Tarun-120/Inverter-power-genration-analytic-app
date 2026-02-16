@@ -5,6 +5,8 @@ import { View, Text } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import * as Updates from "expo-updates";
+import { QueryClientProvider } from '@tanstack/react-query';
+import queryClient from './src/api/queryClient';
 import AppNavigator from "./src/navigation/AppNavigator";
 
 export default function App() {
@@ -29,13 +31,15 @@ export default function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <NavigationContainer>
-        <ErrorBoundary>
-          <AppNavigator />
-        </ErrorBoundary>
-      </NavigationContainer>
-    </SafeAreaProvider>
+    <QueryClientProvider client={queryClient}>
+      <SafeAreaProvider>
+        <NavigationContainer>
+          <ErrorBoundary>
+            <AppNavigator />
+          </ErrorBoundary>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </QueryClientProvider>
   );
 }
 

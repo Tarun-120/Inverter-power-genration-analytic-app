@@ -22,11 +22,12 @@ const SummaryStatCard = ({ title, value, unit, icon, colors, isLive }) => {
     return (
         <LinearGradient
             colors={colors || ['#ffffff', '#f8fafc']}
-            className="flex-1 py-3 px-4 rounded-[26px] m-1 shadow-sm border border-slate-100"
+            className="flex-1 py-2 px-4 m-1 shadow-sm border border-slate-100"
+            style={{ borderRadius: 28, overflow: 'hidden' }}
         >
-            <View className="flex-row items-center justify-between mb-1">
-                <View className="p-2 bg-white/30 rounded-xl">
-                    <Ionicons name={icon} size={20} color={colors ? '#fff' : '#475569'} />
+            <View className="flex-row items-center justify-between mb-0.5">
+                <View className="p-1.5 bg-white/30 rounded-lg">
+                    <Ionicons name={icon} size={16} color={colors ? '#fff' : '#475569'} />
                 </View>
                 {isLive && (
                     <Animated.View style={pulseStyle} className="w-2 h-2 rounded-full bg-white/80" />

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
     View,
     Text,
@@ -12,17 +12,20 @@ import { BarChart } from "react-native-chart-kit";
 import { format } from "date-fns";
 import { getData } from "../../api/apis";
 import { width as SCREEN_WIDTH, normalize, isSmallDevice } from "../../utils/responsive";
+import { useQuery } from '@tanstack/react-query';
 
 export default function HourlyAnalytics({ inverterId, serialNumber }) {
-    const [loading, setLoading] = useState(false);
-    const [refreshing, setRefreshing] = useState(false);
-    const [hourlyData, setHourlyData] = useState(null);
-    const [error, setError] = useState(null);
-
-    const fetchHourlyData = useCallback(async (isRefreshing = false) => {
-        if (!isRefreshing) setLoading(true);
-        setError(null);
-        try {
+    const {
+        data: hourlyData = { data: [], summary: {} },
+        isLoading,
+        isError,
+        error,
+        refetch,
+        isRefetching
+    } = useQuery({
+        queryKey: ['hourly_analytics', inverterId, serialNumber],
+        queryFn: async () => {
+            if (!inverterId) throw new Error("No inverter ID provided");
             const endpoint = `/inverter/power-generation/analytics/?hours=24&inverter=${inverterId}`;
             const response = await getData(endpoint);
 
@@ -33,27 +36,13 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
                 );
             }
 
-            setHourlyData({
+            return {
                 data: filteredData,
                 summary: response.summary || {},
-            });
-        } catch (err) {
-            console.error("Hourly Data Fetch Error:", err);
-            setError(err.message || "Failed to fetch hourly data");
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    }, [inverterId, serialNumber]);
-
-    const onRefresh = useCallback(() => {
-        setRefreshing(true);
-        fetchHourlyData(true);
-    }, [fetchHourlyData]);
-
-    useEffect(() => {
-        fetchHourlyData();
-    }, [fetchHourlyData]);
+            };
+        },
+        enabled: !!inverterId,
+    });
 
     const chartData = useMemo(() => {
         if (!hourlyData || !hourlyData.data || hourlyData.data.length === 0) {
@@ -83,7 +72,7 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
         };
     }, [hourlyData]);
 
-    if (loading && !hourlyData) {
+    if (isLoading && !isRefetching) {
         return (
             <View className="h-80 justify-center items-center">
                 <ActivityIndicator size="large" color="#f97316" />
@@ -92,22 +81,22 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
         );
     }
 
-    if (error && !hourlyData) {
+    if (isError) {
         return (
             <View className="bg-white p-8 rounded-[40px] border border-red-50 items-center shadow-xl shadow-red-100/20">
                 <View className="w-20 h-20 bg-red-50 rounded-full items-center justify-center mb-6">
                     <Ionicons name="cloud-offline-outline" size={40} color="#EF4444" />
                 </View>
                 <Text className="text-gray-900 font-black text-xl mb-2 text-center">Service Unavailable</Text>
-                <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error}</Text>
-                <TouchableOpacity onPress={() => fetchHourlyData()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
+                <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error?.message || "Failed to fetch hourly data"}</Text>
+                <TouchableOpacity onPress={() => refetch()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
                     <Text className="text-white font-black uppercase tracking-widest">Retry Connection</Text>
                 </TouchableOpacity>
             </View>
         );
     }
 
-    const { total_energy, average_energy, max_energy, min_energy } = hourlyData?.summary || {};
+    const { total_energy, average_energy, max_energy, min_energy } = hourlyData.summary || {};
 
     const StatCard = ({ title, value, unit, icon, colorClass, bgColorClass }) => (
         <View className="bg-white p-3 rounded-2xl shadow-sm border border-gray-100 mb-3" style={{ width: (SCREEN_WIDTH - 56) / 2 }}>
@@ -116,7 +105,7 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
             </View>
             <Text className="text-gray-400 text-[9px] font-black uppercase tracking-widest mb-1">{title}</Text>
             <View className="flex-row items-baseline">
-                <Text className="text-xl font-black text-gray-900 leading-none">{value.toFixed(2)}</Text>
+                <Text className="text-xl font-black text-gray-900 leading-none">{value?.toFixed(2) || "0.00"}</Text>
                 <Text className="text-[10px] font-bold text-gray-400 ml-1">{unit}</Text>
             </View>
         </View>
@@ -128,7 +117,7 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ padding: 20 }}
             refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#f97316"]} />
+                <RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={["#f97316"]} />
             }
         >
             {/* Summary Cards Grid */}
@@ -198,7 +187,7 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
             )}
 
             {/* Data Table */}
-            {hourlyData?.data && hourlyData.data.length > 0 && (
+            {hourlyData.data && hourlyData.data.length > 0 && (
                 <View className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100 mb-6">
                     <Text className="text-gray-900 text-base font-black tracking-tight mb-4">Hourly Records</Text>
                     <View className="flex-row border-b border-gray-100 pb-2 mb-2">
@@ -217,7 +206,7 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
                                     </Text>
                                 </View>
                                 <View className="items-end justify-center w-24">
-                                    <Text className="text-sm font-black text-orange-500">{item.total.toFixed(3)}</Text>
+                                    <Text className="text-sm font-black text-orange-500">{item.total?.toFixed(3) || "0.000"}</Text>
                                 </View>
                             </View>
                         ))}
@@ -247,7 +236,7 @@ export default function HourlyAnalytics({ inverterId, serialNumber }) {
                     <View className="flex-row items-center">
                         <Ionicons name="sync-outline" size={16} color="#64748B" />
                         <Text className="text-gray-600 text-xs ml-2 flex-1">
-                            Data synced from inverter meter
+                            Data synced automatically
                         </Text>
                     </View>
                 </View>

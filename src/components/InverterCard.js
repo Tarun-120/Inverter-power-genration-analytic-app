@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
-import { width, normalize, isSmallDevice } from "../utils/responsive";
+import { normalize, isSmallDevice } from "../utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
-import { getData } from "../api/apis";
+import { getData as apiGetData } from "../api/apis";
+import { useQuery } from "@tanstack/react-query";
+import { QUERY_KEYS } from "../api/QueryKeys";
 
 export default function InverterCard({ inverter, onPress }) {
     const {
@@ -17,25 +19,15 @@ export default function InverterCard({ inverter, onPress }) {
         serial_number,
     } = inverter;
 
-    const [gridConnected, setGridConnected] = useState(null);
+    // TanStack Query for individual grid status
+    const { data: statusData } = useQuery({
+        queryKey: QUERY_KEYS.GRID_STATUS(id),
+        queryFn: () => apiGetData(`/inverter/inverters/${id}/grid_status/`),
+        enabled: !!id,
+        staleTime: 1000 * 60 * 5, // 5 mins
+    });
 
-    useEffect(() => {
-        const fetchGridStatus = async () => {
-            try {
-                const response = await getData(`/inverter/inverters/${id}/grid_status/`);
-                setGridConnected(response.grid_connected);
-            } catch (error) {
-                console.error(`Error fetching grid status for inverter ${id}:`, error);
-            }
-        };
-
-        if (id) {
-            fetchGridStatus();
-            // Optional: Set up interval for live updates
-            const interval = setInterval(fetchGridStatus, 30000); // Update every 30 seconds
-            return () => clearInterval(interval);
-        }
-    }, [id]);
+    const gridConnected = statusData?.grid_connected ?? null;
 
     return (
         <TouchableOpacity

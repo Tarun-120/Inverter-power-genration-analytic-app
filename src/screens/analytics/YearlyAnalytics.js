@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import {
     View,
     Text,
@@ -8,17 +8,34 @@ import {
     RefreshControl,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { format, getDaysInYear } from "date-fns";
+import { format } from "date-fns";
 import { LinearGradient } from 'expo-linear-gradient';
 import { width, normalize, isSmallDevice } from "../../utils/responsive";
 import { getData } from "../../api/apis";
+import { useQuery } from '@tanstack/react-query';
 
 export default function YearlyAnalytics({ inverterId, serialNumber }) {
-    const [loading, setLoading] = useState(false);
-    const [refreshing, setRefreshing] = useState(false);
-    const [yearlyEnergy, setYearlyEnergy] = useState(null);
-    const [error, setError] = useState(null);
     const [selectedYear, setSelectedYear] = useState(new Date());
+
+    const yearStr = format(selectedYear, "yyyy");
+
+    const {
+        data: yearlyEnergy = 0,
+        isLoading,
+        isError,
+        error,
+        refetch,
+        isRefetching
+    } = useQuery({
+        queryKey: ['yearly_energy', inverterId, yearStr],
+        queryFn: async () => {
+            if (!inverterId) throw new Error("No inverter ID provided");
+            const endpoint = `/inverter/inverters/${inverterId}/yearly_energy/?year=${yearStr}`;
+            const response = await getData(endpoint);
+            return response?.total_energy ?? 0;
+        },
+        enabled: !!inverterId,
+    });
 
     const handleGoToThisYear = () => {
         setSelectedYear(new Date());
@@ -36,44 +53,7 @@ export default function YearlyAnalytics({ inverterId, serialNumber }) {
         setSelectedYear(nextYear);
     };
 
-    const fetchYearlyEnergy = useCallback(async (isRefreshing = false) => {
-        if (!inverterId) {
-            setError("No inverter ID provided");
-            return;
-        }
-
-        if (!isRefreshing) setLoading(true);
-        setError(null);
-        try {
-            const yearStr = format(selectedYear, "yyyy");
-
-            const endpoint = `/inverter/inverters/${inverterId}/yearly_energy/?year=${yearStr}`;
-            const response = await getData(endpoint);
-
-            if (response && response.total_energy !== undefined) {
-                setYearlyEnergy(response.total_energy);
-            } else {
-                setYearlyEnergy(0);
-            }
-        } catch (err) {
-            console.error("Yearly Energy Fetch Error:", err);
-            setError(err.message || "Failed to fetch yearly energy data");
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    }, [inverterId, selectedYear]);
-
-    const onRefresh = useCallback(() => {
-        setRefreshing(true);
-        fetchYearlyEnergy(true);
-    }, [fetchYearlyEnergy]);
-
-    useEffect(() => {
-        fetchYearlyEnergy();
-    }, [fetchYearlyEnergy]);
-
-    if (loading && yearlyEnergy === null) {
+    if (isLoading && !isRefetching) {
         return (
             <View className="h-80 justify-center items-center">
                 <ActivityIndicator size="large" color="#f97316" />
@@ -82,24 +62,24 @@ export default function YearlyAnalytics({ inverterId, serialNumber }) {
         );
     }
 
-    if (error && yearlyEnergy === null) {
+    if (isError) {
         return (
             <View className="bg-white p-8 rounded-[40px] border border-red-50 items-center shadow-xl shadow-red-100/20">
                 <View className="w-20 h-20 bg-red-50 rounded-full items-center justify-center mb-6">
                     <Ionicons name="cloud-offline-outline" size={40} color="#EF4444" />
                 </View>
                 <Text className="text-gray-900 font-black text-xl mb-2 text-center">Service Unavailable</Text>
-                <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error}</Text>
-                <TouchableOpacity onPress={() => fetchYearlyEnergy()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
+                <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error?.message || "Failed to fetch yearly energy data"}</Text>
+                <TouchableOpacity onPress={() => refetch()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
                     <Text className="text-white font-black uppercase tracking-widest">Retry Connection</Text>
                 </TouchableOpacity>
             </View>
         );
     }
 
-    const yearInt = parseInt(format(selectedYear, "yyyy"));
+    const yearInt = parseInt(yearStr);
     const days = (yearInt % 4 === 0 && yearInt % 100 !== 0) || yearInt % 400 === 0 ? 366 : 365;
-    const dailyAverage = yearlyEnergy !== null ? yearlyEnergy / days : 0;
+    const dailyAverage = yearlyEnergy / days;
 
     return (
         <ScrollView
@@ -107,7 +87,7 @@ export default function YearlyAnalytics({ inverterId, serialNumber }) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ padding: 20 }}
             refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#f97316"]} />
+                <RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={["#f97316"]} />
             }
         >
             {/* Year Navigation */}
@@ -124,7 +104,7 @@ export default function YearlyAnalytics({ inverterId, serialNumber }) {
                             <Ionicons name="chevron-back" size={20} color="#64748B" />
                         </TouchableOpacity>
                         <Text className="text-sm font-black text-gray-900 flex-1 text-center">
-                            {format(selectedYear, "yyyy")}
+                            {yearStr}
                         </Text>
                         <TouchableOpacity onPress={handleNext} className="ml-3 p-1">
                             <Ionicons name="chevron-forward" size={20} color="#64748B" />
@@ -149,12 +129,12 @@ export default function YearlyAnalytics({ inverterId, serialNumber }) {
                         Annual Generation
                     </Text>
                     <Text className="text-white text-5xl font-black tracking-tight">
-                        {yearlyEnergy !== null ? yearlyEnergy.toFixed(1) : "0.0"}
+                        {yearlyEnergy.toFixed(1)}
                     </Text>
                     <Text className="text-orange-100 text-lg font-bold">kWh</Text>
 
                     <View className="mt-6 bg-white/20 px-4 py-2 rounded-full">
-                        <Text className="text-white text-xs font-bold">Total Energy for {format(selectedYear, "yyyy")}</Text>
+                        <Text className="text-white text-xs font-bold">Total Energy for {yearStr}</Text>
                     </View>
                 </View>
             </LinearGradient>
@@ -186,13 +166,13 @@ export default function YearlyAnalytics({ inverterId, serialNumber }) {
                     <View className="flex-row items-center">
                         <Ionicons name="calendar-outline" size={16} color="#64748B" />
                         <Text className="text-gray-600 text-sm ml-2 flex-1">
-                            Total energy generated in {format(selectedYear, "yyyy")}
+                            Total energy generated in {yearStr}
                         </Text>
                     </View>
                     <View className="flex-row items-center">
                         <Ionicons name="sync-outline" size={16} color="#64748B" />
                         <Text className="text-gray-600 text-sm ml-2 flex-1">
-                            Data synced on refresh
+                            Data synced automatically
                         </Text>
                     </View>
                 </View>

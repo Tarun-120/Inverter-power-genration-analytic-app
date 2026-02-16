@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import {
     View,
     Text,
@@ -14,27 +14,28 @@ import { BarChart } from "react-native-chart-kit";
 import { format, startOfMonth, endOfMonth, parseISO } from "date-fns";
 import { getData } from "../../api/apis";
 import { width as SCREEN_WIDTH, normalize, isSmallDevice } from "../../utils/responsive";
+import { useQuery } from '@tanstack/react-query';
 
 export default function DailyAnalytics({ inverterId, serialNumber }) {
-    const [loading, setLoading] = useState(false);
-    const [refreshing, setRefreshing] = useState(false);
-    const [dailyData, setDailyData] = useState({ data: [], summary: {} });
-    const [error, setError] = useState(null);
     const [selectedDate, setSelectedDate] = useState(format(new Date(), "yyyy-MM-dd"));
     const [showCalendar, setShowCalendar] = useState(false);
 
-    const fetchDailyData = useCallback(async (isRefreshing = false) => {
-        if (!inverterId) return;
+    const dateObj = parseISO(selectedDate);
+    const startDate = format(startOfMonth(dateObj), "yyyy-MM-dd");
+    const endDate = format(endOfMonth(dateObj), "yyyy-MM-dd");
 
-        if (!isRefreshing) setLoading(true);
-        setError(null);
-        try {
-            const dateObj = parseISO(selectedDate);
-            const startDate = format(startOfMonth(dateObj), "yyyy-MM-dd");
-            const endDate = format(endOfMonth(dateObj), "yyyy-MM-dd");
-
-            let endpoint = `/inverter/power-generation/analytics/?aggregation=daily&inverter=${inverterId}&start_date=${startDate}&end_date=${endDate}`;
-
+    const {
+        data: dailyData = { data: [], summary: {} },
+        isLoading,
+        isError,
+        error,
+        refetch,
+        isRefetching
+    } = useQuery({
+        queryKey: ['daily_analytics', inverterId, startDate, endDate, serialNumber],
+        queryFn: async () => {
+            if (!inverterId) throw new Error("No inverter ID provided");
+            const endpoint = `/inverter/power-generation/analytics/?aggregation=daily&inverter=${inverterId}&start_date=${startDate}&end_date=${endDate}`;
             const response = await getData(endpoint);
 
             let filteredData = response.data || [];
@@ -44,28 +45,13 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
                 );
             }
 
-            setDailyData({
+            return {
                 data: filteredData,
                 summary: response.summary || {},
-            });
-
-        } catch (err) {
-            console.error("Daily Data Fetch Error:", err);
-            setError(err.message || "Failed to fetch daily data");
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    }, [inverterId, selectedDate, serialNumber]);
-
-    const onRefresh = useCallback(() => {
-        setRefreshing(true);
-        fetchDailyData(true);
-    }, [fetchDailyData]);
-
-    useEffect(() => {
-        fetchDailyData();
-    }, [fetchDailyData]);
+            };
+        },
+        enabled: !!inverterId,
+    });
 
     const chartData = useMemo(() => {
         if (!dailyData.data || dailyData.data.length === 0) return null;
@@ -103,11 +89,26 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
         return entry ? entry.total : 0;
     }, [dailyData.data, selectedDate]);
 
-    if (loading && !dailyData.data.length) {
+    if (isLoading && !isRefetching) {
         return (
             <View className="h-80 justify-center items-center">
                 <ActivityIndicator size="large" color="#f97316" />
                 <Text className="text-gray-400 mt-4 text-sm font-bold tracking-widest uppercase">Fetching Data...</Text>
+            </View>
+        );
+    }
+
+    if (isError) {
+        return (
+            <View className="bg-white p-8 rounded-[40px] border border-red-50 items-center shadow-xl shadow-red-100/20">
+                <View className="w-20 h-20 bg-red-50 rounded-full items-center justify-center mb-6">
+                    <Ionicons name="cloud-offline-outline" size={40} color="#EF4444" />
+                </View>
+                <Text className="text-gray-900 font-black text-xl mb-2 text-center">Service Unavailable</Text>
+                <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error?.message || "Failed to fetch daily data"}</Text>
+                <TouchableOpacity onPress={() => refetch()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
+                    <Text className="text-white font-black uppercase tracking-widest">Retry Connection</Text>
+                </TouchableOpacity>
             </View>
         );
     }
@@ -131,7 +132,7 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ padding: 20 }}
             refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#f97316"]} />
+                <RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={["#f97316"]} />
             }
         >
             {/* Date Selector */}
@@ -208,7 +209,6 @@ export default function DailyAnalytics({ inverterId, serialNumber }) {
                     <View className="flex-row justify-between items-center mb-4 px-2">
                         <Text className="text-gray-900 text-base font-black tracking-tight">Daily Trend</Text>
                         <View className="bg-green-50 px-2 py-1 rounded-lg">
-                            {/* <Text className="text-green-600 text-[9px] font-black">THIS MONTH</Text> */}
                         </View>
                     </View>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled>

@@ -5,8 +5,9 @@ import axiosInstance from "./axios";
 // Function to make a GET request
 export const getData = async (endpoint, pdfDownload) => {
   try {
+    const normalizedEndpoint = endpoint.startsWith("/") ? endpoint.substring(1) : endpoint;
     const response = await axiosInstance.get(
-      endpoint,
+      normalizedEndpoint,
       pdfDownload ? { responseType: "blob" } : undefined
     );
     return response.data;
@@ -35,8 +36,9 @@ export const getData = async (endpoint, pdfDownload) => {
 // Function to make a POST request
 export const postData = async (endpoint, data, pdfDownload) => {
   try {
+    const normalizedEndpoint = endpoint.startsWith("/") ? endpoint.substring(1) : endpoint;
     const response = await axiosInstance.post(
-      endpoint,
+      normalizedEndpoint,
       data,
       pdfDownload ? { responseType: "arraybuffer" } : undefined
     );
@@ -68,8 +70,9 @@ export const postData = async (endpoint, data, pdfDownload) => {
 // Function to make a PUT request
 export const putData = async (endpoint, data, pdfDownload) => {
   try {
+    const normalizedEndpoint = endpoint.startsWith("/") ? endpoint.substring(1) : endpoint;
     const response = await axiosInstance.put(
-      endpoint,
+      normalizedEndpoint,
       data,
       pdfDownload ? { responseType: "arraybuffer" } : undefined
     );
@@ -88,7 +91,8 @@ export const putData = async (endpoint, data, pdfDownload) => {
 // Function to make a DELETE request
 export const deleteData = async (endpoint) => {
   try {
-    const response = await axiosInstance.delete(endpoint);
+    const normalizedEndpoint = endpoint.startsWith("/") ? endpoint.substring(1) : endpoint;
+    const response = await axiosInstance.delete(normalizedEndpoint);
     return response.data;
   } catch (error) {
     if (error.response) {

@@ -26,10 +26,7 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.tas_306.inverterApp",
-      "permissions": [
-        "RECORD_AUDIO",
-        "android.permission.RECORD_AUDIO"
-      ]
+      "usesCleartextTraffic": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,7 +35,17 @@
       "policy": "sdkVersion"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      "@react-native-voice/voice",
+      "./plugins/withAndroidDuplicateFix",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableJetifier": true
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
