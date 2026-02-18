@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import {
     View,
     Text,
@@ -12,13 +12,31 @@ import { format, addMonths, subMonths, getDaysInMonth } from "date-fns";
 import { LinearGradient } from 'expo-linear-gradient';
 import { width, normalize, isSmallDevice } from "../../utils/responsive";
 import { getData } from "../../api/apis";
+import { useQuery } from '@tanstack/react-query';
 
 export default function MonthlyAnalytics({ inverterId, serialNumber }) {
-    const [loading, setLoading] = useState(false);
-    const [refreshing, setRefreshing] = useState(false);
-    const [monthlyEnergy, setMonthlyEnergy] = useState(null);
-    const [error, setError] = useState(null);
     const [selectedDate, setSelectedDate] = useState(new Date());
+
+    const year = format(selectedDate, "yyyy");
+    const month = format(selectedDate, "M");
+
+    const {
+        data: monthlyEnergy = 0,
+        isLoading,
+        isError,
+        error,
+        refetch,
+        isRefetching
+    } = useQuery({
+        queryKey: ['monthly_energy', inverterId, year, month],
+        queryFn: async () => {
+            if (!inverterId) throw new Error("No inverter ID provided");
+            const endpoint = `/inverter/inverters/${inverterId}/monthly_energy/?year=${year}&month=${month}`;
+            const response = await getData(endpoint);
+            return response?.total_energy ?? 0;
+        },
+        enabled: !!inverterId,
+    });
 
     const handleGoToThisMonth = () => {
         setSelectedDate(new Date());
@@ -32,45 +50,7 @@ export default function MonthlyAnalytics({ inverterId, serialNumber }) {
         setSelectedDate((prev) => addMonths(prev, 1));
     };
 
-    const fetchMonthlyEnergy = useCallback(async (isRefreshing = false) => {
-        if (!inverterId) {
-            setError("No inverter ID provided");
-            return;
-        }
-
-        if (!isRefreshing) setLoading(true);
-        setError(null);
-        try {
-            const year = format(selectedDate, "yyyy");
-            const month = format(selectedDate, "M");
-
-            const endpoint = `/inverter/inverters/${inverterId}/monthly_energy/?year=${year}&month=${month}`;
-            const response = await getData(endpoint);
-
-            if (response && response.total_energy !== undefined) {
-                setMonthlyEnergy(response.total_energy);
-            } else {
-                setMonthlyEnergy(0);
-            }
-        } catch (err) {
-            console.error("Monthly Energy Fetch Error:", err);
-            setError(err.message || "Failed to fetch monthly energy data");
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    }, [inverterId, selectedDate]);
-
-    const onRefresh = useCallback(() => {
-        setRefreshing(true);
-        fetchMonthlyEnergy(true);
-    }, [fetchMonthlyEnergy]);
-
-    useEffect(() => {
-        fetchMonthlyEnergy();
-    }, [fetchMonthlyEnergy]);
-
-    if (loading && monthlyEnergy === null) {
+    if (isLoading && !isRefetching) {
         return (
             <View className="h-80 justify-center items-center">
                 <ActivityIndicator size="large" color="#f97316" />
@@ -79,15 +59,15 @@ export default function MonthlyAnalytics({ inverterId, serialNumber }) {
         );
     }
 
-    if (error && monthlyEnergy === null) {
+    if (isError) {
         return (
             <View className="bg-white p-8 rounded-[40px] border border-red-50 items-center shadow-xl shadow-red-100/20">
                 <View className="w-20 h-20 bg-red-50 rounded-full items-center justify-center mb-6">
                     <Ionicons name="cloud-offline-outline" size={40} color="#EF4444" />
                 </View>
                 <Text className="text-gray-900 font-black text-xl mb-2 text-center">Service Unavailable</Text>
-                <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error}</Text>
-                <TouchableOpacity onPress={() => fetchMonthlyEnergy()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
+                <Text className="text-gray-500 text-center mb-8 px-4 leading-5">{error?.message || "Failed to fetch monthly energy data"}</Text>
+                <TouchableOpacity onPress={() => refetch()} className="bg-orange-500 px-10 py-4 rounded-2xl shadow-lg shadow-orange-200">
                     <Text className="text-white font-black uppercase tracking-widest">Retry Connection</Text>
                 </TouchableOpacity>
             </View>
@@ -95,7 +75,7 @@ export default function MonthlyAnalytics({ inverterId, serialNumber }) {
     }
 
     const daysInMonth = getDaysInMonth(selectedDate);
-    const dailyAverage = monthlyEnergy !== null ? monthlyEnergy / daysInMonth : 0;
+    const dailyAverage = monthlyEnergy / daysInMonth;
 
     return (
         <ScrollView
@@ -103,7 +83,7 @@ export default function MonthlyAnalytics({ inverterId, serialNumber }) {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ padding: 20 }}
             refreshControl={
-                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={["#f97316"]} />
+                <RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={["#f97316"]} />
             }
         >
             {/* Date Navigation */}
@@ -145,7 +125,7 @@ export default function MonthlyAnalytics({ inverterId, serialNumber }) {
                         Monthly Generation
                     </Text>
                     <Text className="text-white text-5xl font-black tracking-tight">
-                        {monthlyEnergy !== null ? monthlyEnergy.toFixed(1) : "0.0"}
+                        {monthlyEnergy.toFixed(1)}
                     </Text>
                     <Text className="text-orange-100 text-lg font-bold">kWh</Text>
 
@@ -188,7 +168,7 @@ export default function MonthlyAnalytics({ inverterId, serialNumber }) {
                     <View className="flex-row items-center">
                         <Ionicons name="sync-outline" size={16} color="#64748B" />
                         <Text className="text-gray-600 text-sm ml-2 flex-1">
-                            Data synced on refresh
+                            Data synced automatically
                         </Text>
                     </View>
                 </View>

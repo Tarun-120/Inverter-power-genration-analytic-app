@@ -14,7 +14,10 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LineChart } from "react-native-chart-kit";
 import Svg, { Path, G, Circle } from "react-native-svg";
 import Animated, { useAnimatedProps, useSharedValue, withSpring, interpolateColor, useAnimatedStyle, withRepeat, withTiming, interpolate } from "react-native-reanimated";
+import { useInverterSocket } from "../hooks/useInverterSocket";
 import { getData } from "../api/apis";
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { QUERY_KEYS } from '../api/QueryKeys';
 import { format } from "date-fns";
 import { width as SCREEN_WIDTH, normalize, isSmallDevice } from "../utils/responsive";
 
@@ -114,53 +117,56 @@ const PowerGauge = React.memo(({ value, max = 5000 }) => {
 export default function InverterDetails({ navigation, route }) {
     const { inverterId, inverterName, serialNumber } = route.params || {};
 
-    const [generationData, setGenerationData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [lastUpdated, setLastUpdated] = useState(null);
-    const [gridConnected, setGridConnected] = useState(null);
+    const queryClient = useQueryClient();
 
-    const fetchGridStatus = useCallback(async () => {
-        try {
-            const response = await getData(`/inverter/inverters/${inverterId}/grid_status/`);
-            setGridConnected(response.grid_connected);
-        } catch (error) {
-            console.error(`Error fetching grid status for inverter ${inverterId}:`, error);
-        }
-    }, [inverterId]);
-
-    const fetchGenerationData = useCallback(async () => {
-        try {
-            if (!refreshing && generationData.length === 0) setLoading(true);
-
-            fetchGridStatus(); // Fetch live status alongside data
-
+    // TanStack Query for Inverter History
+    const {
+        data: inverterHistory,
+        isLoading: loading,
+        refetch: onRefresh,
+        isRefetching: refreshing
+    } = useQuery({
+        queryKey: QUERY_KEYS.INVERTER_DETAILS(inverterId),
+        queryFn: async () => {
             const today = new Date().toISOString().split("T")[0];
             const response = await getData(`/inverter/inverter-data/?date=${today}&inverter=${inverterId}`);
+            const data = response.results || (Array.isArray(response) ? response : []);
+            data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            return data;
+        },
+        enabled: !!inverterId,
+    });
 
-            let allData = response.results || (Array.isArray(response) ? response : []);
-            const filtered = allData.filter((item) => item.inverter == inverterId);
-            filtered.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    const generationData = inverterHistory || [];
 
-            setGenerationData(filtered);
-            setLastUpdated(new Date());
-        } catch (error) {
-            console.error("Error fetching inverter data:", error);
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    }, [inverterId, refreshing, generationData.length, fetchGridStatus]);
+    // TanStack Query for Grid Status (Optional if we want to isolate it, but we can also use Inverters cache)
+    // For now, let's keep it in the history cache or use the Inverters cache.
+    // Actually, Home already has this. But let's fetch it if needed.
+    const { data: gridStatusData } = useQuery({
+        queryKey: QUERY_KEYS.GRID_STATUS(inverterId),
+        queryFn: () => getData(`/inverter/inverters/${inverterId}/grid_status/`),
+        enabled: !!inverterId,
+    });
 
+    const [gridConnectedState, setGridConnectedState] = useState(null);
+    const gridConnected = gridConnectedState ?? gridStatusData?.grid_connected;
+
+    const socketData = useInverterSocket(inverterId);
+
+    const [lastUpdated, setLastUpdated] = useState(null);
+
+    // Sync Socket updates with local state (optional if purely cache-based, but we'll use local state for immediate re-render if needed)
     useEffect(() => {
-        fetchGenerationData();
-        const interval = setInterval(fetchGenerationData, 10000);
-        return () => clearInterval(interval);
-    }, [fetchGenerationData]);
+        if (socketData) {
+            if (socketData.grid_connected !== undefined) {
+                setGridConnectedState(socketData.grid_connected);
+            }
+            setLastUpdated(new Date());
+        }
+    }, [socketData]);
 
     const handleRefresh = () => {
-        setRefreshing(true);
-        fetchGenerationData();
+        onRefresh();
     };
 
     const latestReading = useMemo(() => {

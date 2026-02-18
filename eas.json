@@ -14,10 +14,20 @@
                 "buildType": "apk"
             },
             "distribution": "internal",
-            "developmentClient": false
+            "developmentClient": false,
+            "env": {
+                "EXPO_PUBLIC_WS_URL": "wss://lab.ornatesolar.com/ws/",
+                "EAS_SKIP_AUTO_FINGERPRINT": "1"
+            }
         },
         "production": {
-            "channel": "production"
+            "channel": "production",
+            "android": {
+                "buildType": "apk"
+            },
+            "env": {
+                "EXPO_PUBLIC_WS_URL": "wss://lab.ornatesolar.com/ws/"
+            }
         }
     },
     "submit": {

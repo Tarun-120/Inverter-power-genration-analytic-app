@@ -13,7 +13,11 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Allow $(PRODUCT_NAME) to use speech recognition.",
+        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use the microphone."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,32 +25,36 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.tas_306.inverterApp"
+      "package": "com.tas_306.inverterApp",
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/a5023981-7e0d-4bd6-a81f-46145dcb3eeb"
     },
     "runtimeVersion": {
       "policy": "sdkVersion"
     },
     "plugins": [
+      "expo-font",
+      "@react-native-voice/voice",
+      "./plugins/withAndroidDuplicateFix",
       [
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true
+            "enableJetifier": true
           }
         }
-      ],
-      "expo-font"
+      ]
     ],
     "extra": {
       "eas": {
-        "projectId": "a5023981-7e0d-4bd6-a81f-46145dcb3eeb"
+        "projectId": "d2815d03-98c6-4503-82b1-6a7b61f747a1"
       }
-    }
+    },
+    "owner": "luc_266"
   }
 }

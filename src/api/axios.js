@@ -2,11 +2,19 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Define your base URL here
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || "http://13.201.114.43/api/"; // Fallback if env not set
+const WS_URL = process.env.EXPO_PUBLIC_WS_URL || "wss://lab.ornatesolar.com/ws/";
+let BASE_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '/api/');
+
+// Ensure trailing slash for proper URL joining
+if (BASE_URL && !BASE_URL.endsWith("/")) {
+  BASE_URL += "/";
+}
+
+console.log("Axios: Using Base URL (derived from WS):", BASE_URL);
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
-  timeout: 15000, // 15 seconds timeout
+  timeout: 30000, // Increased to 30 seconds
   headers: {
     "Content-Type": "application/json",
   },

@@ -7,6 +7,8 @@ import Home from "../screens/home";
 import InverterDetails from "../screens/InverterDetails";
 import Analytics from "../screens/Analytics";
 import PowerSummary from "../screens/PowerSummary";
+import Chatbot from "../screens/Chatbot";
+
 
 const Stack = createNativeStackNavigator();
 
@@ -20,6 +22,8 @@ const AppNavigator = () => {
             <Stack.Screen name="InverterDetails" component={InverterDetails} />
             <Stack.Screen name="Analytics" component={Analytics} />
             <Stack.Screen name="PowerSummary" component={PowerSummary} />
+            <Stack.Screen name="Chatbot" component={Chatbot} />
+
         </Stack.Navigator>
     );
 };

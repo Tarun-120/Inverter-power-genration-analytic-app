@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   View,
   Text,
@@ -19,18 +19,71 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
-import { width, normalize, isSmallDevice } from "../utils/responsive";
+import { normalize, isSmallDevice } from "../utils/responsive";
 import { getData, postData } from "../api/apis";
+import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '../api/QueryKeys';
 import InverterCard from "../components/InverterCard"; // Make sure this path is correct
 
 export default function Home({ navigation }) {
 
-  const [inverters, setInverters] = useState([]);
+  // TanStack Query for Inverters
+  const {
+    data: inverterData,
+    isLoading: loading,
+    refetch: fetchInverters,
+    isRefetching: refreshing
+  } = useQuery({
+    queryKey: QUERY_KEYS.INVERTERS,
+    queryFn: () => getData("/inverter/inverters/"),
+  });
+
+  const invertersList = inverterData?.results || (Array.isArray(inverterData) ? inverterData : []);
+
+  // TanStack Query for Summary
+  const { data: summaryData, refetch: fetchSummary } = useQuery({
+    queryKey: QUERY_KEYS.USER_SUMMARY,
+    queryFn: () => getData("/inverter/power-generation/user-summary/"),
+  });
+
   const [filteredInverters, setFilteredInverters] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [totalGeneration, setTotalGeneration] = useState(0);
+
+  // Enrich inverter list with real-time status from summaryData (avoids N+1 queries)
+  const inverters = useMemo(() => {
+    if (!invertersList || invertersList.length === 0) return [];
+
+    // Create maps for quick lookup by both ID and Serial Number
+    const statusById = {};
+    const statusBySn = {};
+
+    if (summaryData?.inverters) {
+      summaryData.inverters.forEach(inv => {
+        if (inv.id) statusById[inv.id.toString()] = inv.grid_connected;
+        if (inv.serial_number) statusBySn[inv.serial_number] = inv.grid_connected;
+      });
+    }
+
+    return invertersList.map(inv => {
+      // Try matching by ID first, then fallback to Serial Number
+      const statusFromSummary = (inv.id ? statusById[inv.id.toString()] : undefined)
+        ?? (inv.serial_number ? statusBySn[inv.serial_number] : undefined);
+
+      return {
+        ...inv,
+        grid_connected: statusFromSummary ?? inv.grid_connected ?? null
+      };
+    });
+  }, [invertersList, summaryData]);
+
+  const totalGeneration = summaryData?.total_energy_kwh || 0;
+  const totalInverters = inverterData?.count || inverters.length;
+
+  useEffect(() => {
+    if (inverters) {
+      setFilteredInverters(inverters);
+    }
+  }, [inverters]);
 
   // Modal State - Add Inverter
   const [modalVisible, setModalVisible] = useState(false);
@@ -62,35 +115,8 @@ export default function Home({ navigation }) {
     }, 3000);
   };
 
-  const fetchInverters = useCallback(async () => {
-    try {
-      if (!refreshing) setLoading(true);
-      const response = await getData("/inverter/inverters/");
-      const data = response.results || (Array.isArray(response) ? response : []);
-      setInverters(data);
-      setFilteredInverters(data);
-    } catch (error) {
-      console.error("Error fetching inverters:", error);
-      showToast("Failed to load inverters", "error");
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [refreshing]);
-
-  const fetchSummary = useCallback(async () => {
-    try {
-      const response = await getData("/inverter/power-generation/user-summary/");
-      setTotalGeneration(response.total_energy_kwh || 0);
-    } catch (error) {
-      console.error("Error fetching summary:", error);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchInverters();
-    fetchSummary();
-  }, [fetchInverters, fetchSummary]);
+  // Manual state-based functions removed in favor of useQuery
+  // fetchInverters and fetchSummary are now provided by useQuery hooks above
 
   const fetchManufacturers = useCallback(async (search = "") => {
     try {
@@ -116,27 +142,33 @@ export default function Home({ navigation }) {
   }, [showManufModal, manufSearch, fetchManufacturers]);
 
   const handleRefresh = () => {
-    setRefreshing(true);
     fetchInverters();
     fetchSummary();
   };
 
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (!searchQuery.trim()) {
+        setFilteredInverters(inverters);
+      } else {
+        const lowerText = searchQuery.toLowerCase();
+        const filtered = inverters.filter((inv) => {
+          return (
+            inv.name?.toLowerCase().includes(lowerText) ||
+            inv.serial_number?.toLowerCase().includes(lowerText) ||
+            inv.manufacturer?.company_name?.toLowerCase().includes(lowerText) ||
+            inv.city?.toLowerCase().includes(lowerText)
+          );
+        });
+        setFilteredInverters(filtered);
+      }
+    }, 300);
+
+    return () => clearTimeout(handler);
+  }, [searchQuery, inverters]);
+
   const handleSearch = (text) => {
     setSearchQuery(text);
-    if (!text.trim()) {
-      setFilteredInverters(inverters);
-      return;
-    }
-    const lowerText = text.toLowerCase();
-    const filtered = inverters.filter((inv) => {
-      return (
-        inv.name?.toLowerCase().includes(lowerText) ||
-        inv.serial_number?.toLowerCase().includes(lowerText) ||
-        inv.manufacturer?.company_name?.toLowerCase().includes(lowerText) ||
-        inv.city?.toLowerCase().includes(lowerText)
-      );
-    });
-    setFilteredInverters(filtered);
   };
 
   const handleAddInverter = async () => {
@@ -240,7 +272,7 @@ export default function Home({ navigation }) {
         <View>
           <Text className="text-xl font-bold text-gray-900">My Plants</Text>
           <Text className="text-[10px] text-gray-500 mt-0.5">
-            Active Systems: {inverters.length}
+            Total Inverters: {totalInverters}
           </Text>
         </View>
         <TouchableOpacity
@@ -323,7 +355,10 @@ export default function Home({ navigation }) {
             )}
             contentContainerStyle={{ paddingBottom: 20 }}
             initialNumToRender={10}
-            windowSize={11}
+            windowSize={5}
+            maxToRenderPerBatch={5}
+            updateCellsBatchingPeriod={30}
+            removeClippedSubviews={Platform.OS === 'android'}
           />
         )}
       </View>
@@ -541,6 +576,15 @@ export default function Home({ navigation }) {
           <Text className="text-white font-medium ml-3 flex-1">{toast.message}</Text>
         </View>
       )}
+
+      {/* Floating Chatbot Button */}
+      <TouchableOpacity
+        onPress={() => navigation.navigate("Chatbot")}
+        className="absolute bottom-6 right-6 w-14 h-14 bg-orange-500 rounded-full items-center justify-center shadow-xl z-50 active:scale-95"
+      >
+        <Ionicons name="chatbubble-ellipses" size={28} color="white" />
+        <View className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }

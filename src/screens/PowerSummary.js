@@ -12,40 +12,28 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { width, normalize, isSmallDevice } from "../utils/responsive";
+import { normalize, isSmallDevice } from "../utils/responsive";
 import { getData } from "../api/apis";
+import { useQuery } from '@tanstack/react-query';
+import { QUERY_KEYS } from '../api/QueryKeys';
 import SummaryStatCard from "../components/SummaryStatCard";
 import InverterSummaryItem from "../components/InverterSummaryItem";
 
 export default function PowerSummary({ navigation }) {
-    const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [summaryData, setSummaryData] = useState(null);
-    const [error, setError] = useState(null);
+    const {
+        data: summaryData,
+        isLoading: loading,
+        refetch: onRefresh,
+        isRefetching: refreshing,
+        error: queryError
+    } = useQuery({
+        queryKey: QUERY_KEYS.USER_SUMMARY,
+        queryFn: () => getData("/inverter/power-generation/user-summary/"),
+    });
 
-    const fetchSummaryData = useCallback(async () => {
-        try {
-            if (!refreshing) setLoading(true);
-            setError(null);
-            const data = await getData("/inverter/power-generation/user-summary/");
-            setSummaryData(data);
-        } catch (err) {
-            console.error("Error fetching summary data:", err);
-            setError("Failed to load summary data. Please try again.");
-        } finally {
-            setLoading(false);
-            setRefreshing(false);
-        }
-    }, [refreshing]);
+    const error = queryError ? "Failed to load summary data." : null;
 
-    useEffect(() => {
-        fetchSummaryData();
-    }, [fetchSummaryData]);
-
-    const onRefresh = () => {
-        setRefreshing(true);
-        fetchSummaryData();
-    };
+    // Manual refresh function removed in favor of onRefresh from useQuery
 
     const renderHeader = () => {
         const inverters = summaryData?.inverters || [];
@@ -56,54 +44,55 @@ export default function PowerSummary({ navigation }) {
 
         return (
             <View className="px-5 pt-4 pb-4">
-                <View className="flex-row items-center mb-6">
+                <View className="flex-row items-center mb-4">
                     <TouchableOpacity
                         onPress={() => navigation.goBack()}
-                        className="bg-white p-2 rounded-full shadow-sm mr-4"
+                        className="bg-white p-1.5 rounded-full shadow-sm mr-4"
                     >
-                        <Ionicons name="arrow-back" size={24} color="#1F2937" />
+                        <Ionicons name="arrow-back" size={20} color="#1F2937" />
                     </TouchableOpacity>
-                    <Text className="text-2xl font-bold text-gray-900">Power Summary</Text>
+                    <Text className="text-xl font-bold text-gray-900">Power Summary</Text>
                 </View>
 
                 <LinearGradient
                     colors={["#E97451", "#D84315"]}
-                    className="p-6 rounded-[32px] shadow-lg mb-6"
+                    className="p-4 shadow-md mb-4"
+                    style={{ borderRadius: 28, overflow: 'hidden' }}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                 >
-                    <View className="flex-row justify-between items-center mb-4">
+                    <View className="flex-row justify-between items-center mb-2">
                         <View>
-                            <Text className="text-white/80 text-sm font-medium">Hello,</Text>
-                            <Text className="text-white text-2xl font-bold">Solar Admin</Text>
+                            <Text className="text-white/80 text-[10px] font-medium">Hello,</Text>
+                            <Text className="text-white text-lg font-bold">Solar Admin</Text>
                         </View>
-                        <View className="bg-white/20 p-3 rounded-2xl">
-                            <Ionicons name="sunny" size={32} color="white" />
+                        <View className="bg-white/20 p-2 rounded-xl">
+                            <Ionicons name="sunny" size={24} color="white" />
                         </View>
                     </View>
 
-                    <View className="h-[1px] bg-white/20 my-4" />
+                    <View className="h-[0.5px] bg-white/20 my-2" />
 
                     <View className="flex-row justify-between">
                         <View>
-                            <Text className="text-white/70 text-[10px] font-bold uppercase tracking-wider">Total Generation</Text>
-                            <View className="flex-row items-baseline mt-1">
-                                <Text className="text-white text-2xl font-black">
+                            <Text className="text-white/70 text-[8px] font-bold uppercase tracking-wider">Total Generation</Text>
+                            <View className="flex-row items-baseline mt-0.5">
+                                <Text className="text-white text-xl font-black">
                                     {summaryData?.total_energy_kwh?.toFixed(1) || "0.0"}
                                 </Text>
-                                <Text className="text-white/80 text-xs ml-1 font-bold">kWh</Text>
+                                <Text className="text-white/80 text-[10px] ml-1 font-bold">kWh</Text>
                             </View>
                         </View>
                         <View className="items-end">
-                            <Text className="text-white/70 text-[10px] font-bold uppercase tracking-wider">Total Systems</Text>
-                            <Text className="text-white text-2xl font-black mt-1">
+                            <Text className="text-white/70 text-[8px] font-bold uppercase tracking-wider">Total Systems</Text>
+                            <Text className="text-white text-xl font-black mt-0.5">
                                 {activeInverters}
                             </Text>
                         </View>
                     </View>
                 </LinearGradient>
 
-                <View className="flex-row mb-6">
+                <View className="flex-row mb-4">
                     <SummaryStatCard
                         title="Online"
                         value={onlineInverters.length}
@@ -119,11 +108,8 @@ export default function PowerSummary({ navigation }) {
                     />
                 </View>
 
-                <View className="flex-row justify-between items-center mb-4">
-                    <Text className="text-lg font-bold text-gray-800">Individual Performance</Text>
-                    <View className="bg-orange-50 px-3 py-1 rounded-full">
-                        {/* <Text className="text-orange-600 text-xs font-bold"></Text> */}
-                    </View>
+                <View className="flex-row justify-between items-center mb-2">
+                    <Text className="text-sm font-bold text-gray-800">Individual Performance</Text>
                 </View>
             </View>
         );
@@ -157,6 +143,13 @@ export default function PowerSummary({ navigation }) {
     return (
         <SafeAreaView className="flex-1 bg-gray-50" edges={['top']}>
             <StatusBar barStyle="dark-content" />
+
+            {/* Fixed Header */}
+            <View className="bg-white pb-2 rounded-b-[28px] shadow-sm z-10">
+                {renderHeader()}
+            </View>
+
+            {/* Scrollable List */}
             <FlatList
                 data={summaryData?.inverters || []}
                 keyExtractor={(item) => item.serial_number}
@@ -171,7 +164,6 @@ export default function PowerSummary({ navigation }) {
                         />
                     </View>
                 )}
-                ListHeaderComponent={renderHeader}
                 refreshControl={
                     <RefreshControl
                         refreshing={refreshing}
@@ -180,7 +172,7 @@ export default function PowerSummary({ navigation }) {
                         tintColor="#E97451"
                     />
                 }
-                contentContainerStyle={{ paddingBottom: 40 }}
+                contentContainerStyle={{ paddingBottom: 40, paddingTop: 10 }}
                 ListEmptyComponent={() => (
                     <View className="flex-1 justify-center items-center mt-20 px-10">
                         <Ionicons name="flash-off-outline" size={64} color="#D1D5DB" />

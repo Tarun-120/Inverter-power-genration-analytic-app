@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
-import { width, normalize, isSmallDevice } from "../utils/responsive";
+import { normalize, isSmallDevice } from "../utils/responsive";
 import { Ionicons } from "@expo/vector-icons";
-import { getData } from "../api/apis";
 
 export default function InverterCard({ inverter, onPress }) {
     const {
@@ -17,25 +16,7 @@ export default function InverterCard({ inverter, onPress }) {
         serial_number,
     } = inverter;
 
-    const [gridConnected, setGridConnected] = useState(null);
-
-    useEffect(() => {
-        const fetchGridStatus = async () => {
-            try {
-                const response = await getData(`/inverter/inverters/${id}/grid_status/`);
-                setGridConnected(response.grid_connected);
-            } catch (error) {
-                console.error(`Error fetching grid status for inverter ${id}:`, error);
-            }
-        };
-
-        if (id) {
-            fetchGridStatus();
-            // Optional: Set up interval for live updates
-            const interval = setInterval(fetchGridStatus, 30000); // Update every 30 seconds
-            return () => clearInterval(interval);
-        }
-    }, [id]);
+    const gridConnected = inverter.grid_connected ?? null;
 
     return (
         <TouchableOpacity
