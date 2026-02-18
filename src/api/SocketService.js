@@ -12,7 +12,7 @@ class SocketService {
         this.reconnectAttempts = 0;
         this.maxReconnectAttempts = 10;
         this.reconnectDelay = 5000;
-        this.url = process.env.EXPO_PUBLIC_WS_URL || "wss://lab.ornatesolar.com/ws/";
+        this.url = process.env.EXPO_PUBLIC_WS_URL || "wss://lab.ornatesolar.com/ws";
     }
 
     async connect() {

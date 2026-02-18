@@ -37,6 +37,9 @@ allprojects {
         exclude group: 'com.android.support', module: 'support-compat'
         exclude group: 'com.android.support', module: 'support-annotations'
         exclude group: 'com.android.support', module: 'support-core-utils'
+        exclude group: 'com.android.support', module: 'support-core-ui'
+        exclude group: 'com.android.support', module: 'appcompat-v7'
+        exclude group: 'com.android.support', module: 'support-v4'
         exclude group: 'com.android.support', module: 'versionedparcelable'
         exclude group: 'com.android.support', module: 'customview'
     }
@@ -53,6 +56,8 @@ function addPackagingOptions(content) {
         pickFirst 'META-INF/androidx.core_core.version'
         pickFirst 'META-INF/androidx.annotation_annotation.version'
         pickFirst 'META-INF/androidx.lifecycle_lifecycle-runtime.version'
+        pickFirst 'META-INF/androidx.legacy_legacy-support-core-ui.version'
+        pickFirst 'META-INF/androidx.appcompat_appcompat.version'
     }
 `;
 

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   View,
   Text,
@@ -38,7 +38,7 @@ export default function Home({ navigation }) {
     queryFn: () => getData("/inverter/inverters/"),
   });
 
-  const inverters = inverterData?.results || (Array.isArray(inverterData) ? inverterData : []);
+  const invertersList = inverterData?.results || (Array.isArray(inverterData) ? inverterData : []);
 
   // TanStack Query for Summary
   const { data: summaryData, refetch: fetchSummary } = useQuery({
@@ -48,6 +48,34 @@ export default function Home({ navigation }) {
 
   const [filteredInverters, setFilteredInverters] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Enrich inverter list with real-time status from summaryData (avoids N+1 queries)
+  const inverters = useMemo(() => {
+    if (!invertersList || invertersList.length === 0) return [];
+
+    // Create maps for quick lookup by both ID and Serial Number
+    const statusById = {};
+    const statusBySn = {};
+
+    if (summaryData?.inverters) {
+      summaryData.inverters.forEach(inv => {
+        if (inv.id) statusById[inv.id.toString()] = inv.grid_connected;
+        if (inv.serial_number) statusBySn[inv.serial_number] = inv.grid_connected;
+      });
+    }
+
+    return invertersList.map(inv => {
+      // Try matching by ID first, then fallback to Serial Number
+      const statusFromSummary = (inv.id ? statusById[inv.id.toString()] : undefined)
+        ?? (inv.serial_number ? statusBySn[inv.serial_number] : undefined);
+
+      return {
+        ...inv,
+        grid_connected: statusFromSummary ?? inv.grid_connected ?? null
+      };
+    });
+  }, [invertersList, summaryData]);
+
   const totalGeneration = summaryData?.total_energy_kwh || 0;
   const totalInverters = inverterData?.count || inverters.length;
 
@@ -114,27 +142,33 @@ export default function Home({ navigation }) {
   }, [showManufModal, manufSearch, fetchManufacturers]);
 
   const handleRefresh = () => {
-    setRefreshing(true);
     fetchInverters();
     fetchSummary();
   };
 
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      if (!searchQuery.trim()) {
+        setFilteredInverters(inverters);
+      } else {
+        const lowerText = searchQuery.toLowerCase();
+        const filtered = inverters.filter((inv) => {
+          return (
+            inv.name?.toLowerCase().includes(lowerText) ||
+            inv.serial_number?.toLowerCase().includes(lowerText) ||
+            inv.manufacturer?.company_name?.toLowerCase().includes(lowerText) ||
+            inv.city?.toLowerCase().includes(lowerText)
+          );
+        });
+        setFilteredInverters(filtered);
+      }
+    }, 300);
+
+    return () => clearTimeout(handler);
+  }, [searchQuery, inverters]);
+
   const handleSearch = (text) => {
     setSearchQuery(text);
-    if (!text.trim()) {
-      setFilteredInverters(inverters);
-      return;
-    }
-    const lowerText = text.toLowerCase();
-    const filtered = inverters.filter((inv) => {
-      return (
-        inv.name?.toLowerCase().includes(lowerText) ||
-        inv.serial_number?.toLowerCase().includes(lowerText) ||
-        inv.manufacturer?.company_name?.toLowerCase().includes(lowerText) ||
-        inv.city?.toLowerCase().includes(lowerText)
-      );
-    });
-    setFilteredInverters(filtered);
   };
 
   const handleAddInverter = async () => {
@@ -321,7 +355,10 @@ export default function Home({ navigation }) {
             )}
             contentContainerStyle={{ paddingBottom: 20 }}
             initialNumToRender={10}
-            windowSize={11}
+            windowSize={5}
+            maxToRenderPerBatch={5}
+            updateCellsBatchingPeriod={30}
+            removeClippedSubviews={Platform.OS === 'android'}
           />
         )}
       </View>

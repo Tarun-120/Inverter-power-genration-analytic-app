@@ -75,7 +75,7 @@ export default function Login({ navigation }) {
         // Small delay to let user see success message
         setTimeout(() => {
           navigation.replace("Home");
-        }, 1200);
+        }, 100);
       } else {
         // unexpected case - no token but status 200
         throw new Error("No access token received");

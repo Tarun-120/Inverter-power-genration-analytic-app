@@ -26,7 +26,10 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.tas_306.inverterApp",
-      "usesCleartextTraffic": true
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -49,9 +52,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "61181f54-9bbb-4f03-a539-2229463aeca3"
+        "projectId": "d2815d03-98c6-4503-82b1-6a7b61f747a1"
       }
     },
-    "owner": "task_308"
+    "owner": "luc_266"
   }
 }

@@ -7,15 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { QUERY_KEYS } from '../api/QueryKeys';
 
 const InverterSummaryItem = ({ name, serialNumber, energy: initialEnergy, id, gridConnected: propGridConnected }) => {
-    // TanStack Query for individual grid status
-    const { data: statusData } = useQuery({
-        queryKey: QUERY_KEYS.GRID_STATUS(id),
-        queryFn: () => apiGetData(`/inverter/inverters/${id}/grid_status/`),
-        enabled: !!id && propGridConnected === undefined,
-        staleTime: 1000 * 60 * 5, // 5 mins
-    });
-
-    const gridConnected = propGridConnected ?? statusData?.grid_connected ?? null;
+    const gridConnected = propGridConnected ?? null;
     const energy = initialEnergy || 0; // The parent (PowerSummary) now provides live energy via cache sync
 
     return (
