@@ -245,7 +245,7 @@ export default function Home({ navigation }) {
           </View>
           <View className="shrink">
             <Text className="text-[10px] text-gray-500 font-medium" numberOfLines={1}>Welcome back,</Text>
-            <Text className="text-sm font-bold text-gray-800" numberOfLines={1}>Solar Admin</Text>
+            <Text className="text-sm font-bold text-gray-800" numberOfLines={1}>SolarSync Admin</Text>
           </View>
         </View>
         <View className="flex-row items-center space-x-2">

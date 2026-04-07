@@ -2,7 +2,7 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Define your base URL here
-const WS_URL = process.env.EXPO_PUBLIC_WS_URL || "wss://lab.ornatesolar.com/ws/";
+const WS_URL = process.env.EXPO_PUBLIC_WS_URL || "wss://example.com/ws/";
 let BASE_URL = WS_URL.replace(/^ws/, 'http').replace(/\/ws\/?$/, '/api/');
 
 // Ensure trailing slash for proper URL joining

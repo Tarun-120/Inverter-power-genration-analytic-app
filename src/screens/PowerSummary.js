@@ -64,7 +64,7 @@ export default function PowerSummary({ navigation }) {
                     <View className="flex-row justify-between items-center mb-2">
                         <View>
                             <Text className="text-white/80 text-[10px] font-medium">Hello,</Text>
-                            <Text className="text-white text-lg font-bold">Solar Admin</Text>
+                            <Text className="text-white text-lg font-bold">SolarSync Admin</Text>
                         </View>
                         <View className="bg-white/20 p-2 rounded-xl">
                             <Ionicons name="sunny" size={24} color="white" />

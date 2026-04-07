@@ -21,8 +21,8 @@ export default function Chatbot({ navigation }) {
     const [messages, setMessages] = useState([
         {
             id: "1",
-            text: "Hello! I'm your Solar AI Assistant. How can I help you today?",
-            translatedText: "नमस्ते! मैं आपका सोलर एआई सहायक हूं। आज मैं आपकी क्या मदद कर सकता हूं?",
+            text: "Hello! I'm your SolarSync AI Assistant. How can I help you today?",
+            translatedText: "नमस्ते! मैं आपका SolarSync एआई सहायक हूं। आज मैं आपकी क्या मदद कर सकता हूं?",
             showTranslated: false,
             sender: "bot",
             timestamp: new Date(),
@@ -68,7 +68,7 @@ export default function Chatbot({ navigation }) {
             console.error("Chatbot Error:", error);
             const errorMessage = {
                 id: (Date.now() + 1).toString(),
-                text: "Oops! My solar panels are a bit clouded right now. Please try again later.",
+                text: "Oops! I'm temporarily offline. Please try again later.",
                 translatedText: null,
                 showTranslated: false,
                 sender: "bot",
@@ -176,7 +176,7 @@ export default function Chatbot({ navigation }) {
                         <Ionicons name="planet" size={20} color="white" />
                     </View>
                     <View style={styles.statusContainer}>
-                        <Text style={styles.headerTitle}>Solar AI</Text>
+                        <Text style={styles.headerTitle}>SolarSync AI</Text>
                         <View style={styles.onlineBadge}>
                             <View style={styles.onlineDot} />
                             <Text style={styles.onlineText}>Always online</Text>
